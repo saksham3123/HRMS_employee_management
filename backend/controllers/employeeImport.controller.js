@@ -326,7 +326,7 @@ export const importUsers = async (req, res) => {
             created_departments: createdDepartments,
             created_designations: createdDesignations,
             // true = welcome emails with the login details are on their way
-            welcome_emails: created.length > 0 && isMailEnabled(),
+            welcome_emails: created.length > 0 && (await isMailEnabled(req.user.organizationId)),
         });
     } catch (error) {
         console.error("Import users error:", error);

@@ -38,6 +38,7 @@ const authMiddleware = async (req, res, next) => {
             select: {
                 is_active: true,
                 organization_id: true,
+                password_changed_at: true,
                 organization: { select: { status: true } },
             },
         });
@@ -51,6 +52,18 @@ const authMiddleware = async (req, res, next) => {
 
        
 
+
+        // Tokens issued before the last password reset no longer work, so a
+        // reset also signs out every other device (iat is in seconds).
+        if (
+            user.password_changed_at &&
+            typeof decoded.iat === "number" &&
+            decoded.iat < Math.floor(user.password_changed_at.getTime() / 1000)
+        ) {
+            return res.status(401).json({
+                message: "Your password was changed. Please sign in again.",
+            });
+        }
 
         if (user.organization.status !== "active") {
             return res.status(403).json({

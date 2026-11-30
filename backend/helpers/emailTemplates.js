@@ -61,3 +61,26 @@ export const welcomeEmail = ({ name, companyName, email, password, loginUrl }) =
           <p style="margin:0;font-size:13px;color:#64748b;line-height:1.5;">Keep this password private. If you didn't expect this email, contact your HR team.</p>`,
     }),
 });
+
+// Password reset link (someone used "Forgot password?").
+export const passwordResetEmail = ({ name, companyName, resetUrl, minutes }) => ({
+    subject: `Reset your ${companyName} PeopleDesk password`,
+    text: [
+        `Hi ${name},`,
+        "",
+        `Someone asked to reset the password for your ${companyName} account on PeopleDesk.`,
+        "",
+        `Reset it here (works for ${minutes} minutes, once): ${resetUrl}`,
+        "",
+        "If you didn't ask for this, ignore this email: your password stays the same.",
+    ].join("\n"),
+    html: layout({
+        companyName,
+        heading: "Reset your password",
+        bodyHtml: `
+          <p style="margin:0 0 16px;line-height:1.5;">Hi ${escapeHtml(name)}, someone asked to reset the password for your <strong>${escapeHtml(companyName)}</strong> account on PeopleDesk.</p>
+          ${button(resetUrl, "Choose a new password")}
+          <p style="margin:0 0 12px;font-size:13px;color:#64748b;line-height:1.5;">The link works for ${minutes} minutes and only once. If the button doesn't work, copy this into your browser:<br><span style="word-break:break-all;color:#334155;">${escapeHtml(resetUrl)}</span></p>
+          <p style="margin:0;font-size:13px;color:#64748b;line-height:1.5;">If you didn't ask for this, ignore this email: your password stays the same.</p>`,
+    }),
+});

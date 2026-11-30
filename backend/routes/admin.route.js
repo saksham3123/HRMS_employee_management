@@ -9,6 +9,7 @@ import requirePermission from "../middleware/permission.middleware.js"
 import { assignReportingManager, getReportingManager, removeReportingManager, updateReportingManager } from "../controllers/reporting.controller.js";
 import { exportUsers } from "../controllers/exployeeExport.controller.js";
 import { importUsers } from "../controllers/employeeImport.controller.js";
+import { deleteSmtpSettings, getSmtpSettings, saveSmtpSettings, testSmtpSettings } from "../controllers/smtpSettings.controller.js";
 
 
 const router = express.Router()
@@ -77,4 +78,10 @@ router.post("/users/import", adminMiddleware, requirePermission("users.create"),
 
 // Excel download of the company's employees.
 router.get("/users/export", requirePermission("users.view"), exportUsers)
+
+// Company email (SMTP) settings: admins only
+router.get("/smtp", adminMiddleware, getSmtpSettings)
+router.put("/smtp", adminMiddleware, saveSmtpSettings)
+router.post("/smtp/test", adminMiddleware, testSmtpSettings)
+router.delete("/smtp", adminMiddleware, deleteSmtpSettings)
 export default router

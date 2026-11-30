@@ -171,6 +171,7 @@ model organizations {
   leave_requests     leave_requests[]
   attendance         attendance[]
   employee_reporting employee_reporting[]
+  smtp_settings      smtp_settings?
 }
 
 model permissions {
@@ -225,6 +226,11 @@ model users {
   user_roles     user_roles[]
   organization_id Int
   organization    organizations @relation(fields: [organization_id], references: [id])
+  must_change_password Boolean    @default(false)
+  // tokens issued before this moment are rejected (logs out other devices)
+  password_changed_at  DateTime?  @db.Timestamptz(6)
+  password_resets      password_resets[]
+  smtp_settings_saved  smtp_settings[]
 
   @@index([organization_id])
 }
@@ -261,3 +267,51 @@ model plans {
   updated_at    DateTime        @default(now()) @updatedAt @db.Timestamptz(6)
   organizations organizations[]
 }
+
+
+
+// One row per "Forgot password" email. Only a SHA-256 hash of the emailed
+// token is stored, so a database leak can't be used to reset passwords.
+model password_resets {
+  id         Int       @id @default(autoincrement())
+  user_id    Int
+  token_hash String    @unique @db.VarChar(64)
+  expires_at DateTime  @db.Timestamptz(6)
+  used_at    DateTime? @db.Timestamptz(6)
+  created_at DateTime  @default(now()) @db.Timestamptz(6)
+  user       users     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@index([user_id])
+}
+
+// Each company's own outgoing mail server ("bring your own SMTP").
+// PeopleDesk provides no mail account: a company with no row here simply
+// doesn't get emails. One row per company.
+/// This table contains check constraints (encryption, port) added by hand in the migration.
+model smtp_settings {
+  id                 Int           @id @default(autoincrement())
+  organization_id    Int           @unique
+  // admin who last saved the settings
+  user_id            Int?
+  host               String        @db.VarChar(255)
+  port               Int
+  // "ssl" (usually port 465) | "starttls" (usually 587) | "none" (usually 25)
+  encryption         String        @db.VarChar(10)
+  username           String        @db.VarChar(255)
+  // AES-256-GCM encrypted with SMTP_SECRET_KEY from .env; never sent to the browser
+  password_encrypted String
+  from_name          String        @db.VarChar(150)
+  from_email         String        @db.VarChar(255)
+  reply_to           String?       @db.VarChar(255)
+  is_active          Boolean       @default(true)
+  last_tested_at     DateTime?     @db.Timestamptz(6)
+  last_test_ok       Boolean?
+  last_test_error    String?       @db.VarChar(500)
+  created_at         DateTime      @default(now()) @db.Timestamptz(6)
+  updated_at         DateTime      @default(now()) @db.Timestamptz(6)
+  organization       organizations @relation(fields: [organization_id], references: [id], onDelete: Cascade)
+  user               users?        @relation(fields: [user_id], references: [id], onDelete: SetNull)
+}
+
+
+

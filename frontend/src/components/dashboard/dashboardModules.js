@@ -60,6 +60,8 @@ export const dashboardModules = [
     canAccess: (_user, has) =>
       has("leave.apply") || has("leave.manage") || has("leave.approve.team"),
   },
+
+  
   {
     key: "attendance",
     title: "Attendance",
@@ -74,6 +76,15 @@ export const dashboardModules = [
     icon: "bi-wallet2",
     canAccess: (_user, has) => has("payroll.view.all"),
   },
+
+  {
+  key: "emailSettings",
+  title: "Email Settings",
+  description: "Your company's mail server for welcome, leave and password emails.",
+  icon: "bi-envelope-at",
+  canAccess: (user) => user?.role === "admin",
+},
+
   {
     key: "myAttendance",
     title: "My Attendance",
