@@ -1,4 +1,4 @@
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useState } from "react";
 import { useAuth } from "../../context/AuthContext";
 import { companyPath } from "../../utils/companyPath";
@@ -56,12 +56,23 @@ export default function LoginForm({ slug }) {
             </div>
 
             <div>
-                <label
-                    htmlFor="password"
-                    className="mb-1 block text-sm font-medium text-gray-700"
-                >
-                    Password
-                </label>
+                <div className="mb-1 flex items-center justify-between">
+                    <label
+                        htmlFor="password"
+                        className="block text-sm font-medium text-gray-700"
+                    >
+                        Password
+                    </label>
+
+                    {/* Takes the typed email along so it isn't typed twice. */}
+                    <Link
+                        to={slug ? `/${slug}/forgot-password` : "/forgot-password"}
+                        state={{ email }}
+                        className="text-sm font-medium text-blue-600 hover:underline"
+                    >
+                        Forgot password?
+                    </Link>
+                </div>
 
                 <input
                     id="password"

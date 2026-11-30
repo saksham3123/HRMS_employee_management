@@ -22,6 +22,21 @@ export const loginUser = async (email, password, slug) => {
   return data;
 };
 
+// Forgot password: the server emails a reset link (through the company's
+// own SMTP). It answers the same way whether or not the email exists.
+export const requestPasswordReset = (email, slug) =>
+  apiRequest("/users/forgot-password", {
+    method: "POST",
+    body: JSON.stringify({ email, slug }),
+  });
+
+// Sets a new password using the token from the reset link.
+export const resetPassword = (token, newPassword) =>
+  apiRequest("/users/reset-password", {
+    method: "POST",
+    body: JSON.stringify({ token, newPassword }),
+  });
+
 // Logout user or admin
 export const logoutUser = () => {
   localStorage.removeItem("token");

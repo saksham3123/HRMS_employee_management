@@ -2,6 +2,8 @@ import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-route
 import { useAuth } from "./context/AuthContext";
 import EmployeeProfile from "./pages/EmployeeProfile";
 import LoginPage from "./pages/LoginPage";
+import ForgotPasswordPage from "./pages/ForgotPasswordPage";
+import ResetPasswordPage from "./pages/ResetPasswordPage";
 import ProtectedRoute from "./components/auth/ProtectedRoute";
 import Dashboard from "./pages/Dashboard";
 import PlatformLoginPage from "./pages/platform/PlatformLoginPage";
@@ -47,6 +49,10 @@ export default function App() {
     <BrowserRouter>
       <Routes>
         <Route path="/login" element={<LoginPage />} />
+        {/* Forgot password (no login needed). The emailed link uses the
+            company's address: /<slug>/reset-password?token=... */}
+        <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+        <Route path="/reset-password" element={<ResetPasswordPage />} />
 
         {/* PeopleDesk platform (super admin) area: separate login and session */}
         <Route path="/platform/login" element={<PlatformLoginPage />} />
@@ -62,6 +68,8 @@ export default function App() {
 
         {/* Company pages: /<company slug>/... */}
         <Route path="/:slug/login" element={<LoginPage />} />
+        <Route path="/:slug/forgot-password" element={<ForgotPasswordPage />} />
+        <Route path="/:slug/reset-password" element={<ResetPasswordPage />} />
         <Route element={<ProtectedRoute />}>
           <Route path="/:slug/dashboard/:module?" element={<Dashboard />} />
         </Route>
