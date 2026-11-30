@@ -99,27 +99,43 @@ export const resetPassword = async (req, res) => {
         }
 
         const invalid = { status: 400, body: { message: "This reset link is invalid or has expired" } };
+
+        // Check the link before hashing: bcrypt is slow on purpose, so a
+        // made-up token shouldn't cost a hash.
+        const reset = await prisma.password_resets.findUnique({
+            where: { token_hash: hashToken(token) },
+            select: {
+                id: true,
+                user_id: true,
+                expires_at: true,
+                used_at: true,
+                user: {
+                    select: {
+                        is_active: true,
+                        organization: { select: { status: true } },
+                    },
+                },
+            },
+        });
+
+        // Same rules as login: no resets for suspended companies.
+        if (
+            !reset ||
+            reset.used_at ||
+            reset.expires_at <= new Date() ||
+            !reset.user.is_active ||
+            reset.user.organization.status !== "active"
+        ) {
+            return res.status(invalid.status).json(invalid.body);
+        }
+
         const hashedPassword = await bcrypt.hash(newPassword, 10);
 
         const result = await prisma.$transaction(async (tx) => {
-            const reset = await tx.password_resets.findUnique({
-                where: { token_hash: hashToken(token) },
-                select: {
-                    id: true,
-                    user_id: true,
-                    expires_at: true,
-                    used_at: true,
-                    user: { select: { is_active: true } },
-                },
-            });
-
-            if (!reset || reset.used_at || reset.expires_at <= new Date() || !reset.user.is_active) {
-                return invalid;
-            }
-
-            // Mark it used only if nobody else just did (two clicks at once).
+            // Mark it used only if nobody else just did (two clicks at once)
+            // and it didn't expire while hashing.
             const claimed = await tx.password_resets.updateMany({
-                where: { id: reset.id, used_at: null },
+                where: { id: reset.id, used_at: null, expires_at: { gt: new Date() } },
                 data: { used_at: new Date() },
             });
 

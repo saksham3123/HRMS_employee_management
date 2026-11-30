@@ -17,6 +17,14 @@ import { verifyMailer } from "./config/mailer.js";
 
 const app = express();
 
+// Behind nginx or a load balancer, set TRUST_PROXY to the number of proxies
+// (usually 1) so req.ip is the visitor's address, not the proxy's. The rate
+// limits depend on it. Leave it unset otherwise: trusting a proxy that isn't
+// there lets anyone fake their IP with X-Forwarded-For.
+if (process.env.TRUST_PROXY) {
+    app.set("trust proxy", Number(process.env.TRUST_PROXY));
+}
+
 app.use(cors({
     origin: process.env.FRONTEND_URL || "http://localhost:5173",
 }));

@@ -89,9 +89,23 @@ export const saveSmtpSettings = async (req, res) => {
 
         const existing = await prisma.smtp_settings.findUnique({
             where: { organization_id: req.user.organizationId },
-            select: { id: true },
+            select: { host: true, port: true, encryption: true, username: true },
         });
         if (!existing && !password) errors.push("Enter the SMTP password");
+
+        // The saved password only goes to the server it was entered for.
+        // Otherwise an admin could point the settings at their own server and
+        // receive it on the next test, without ever knowing it.
+        if (
+            existing &&
+            !password &&
+            (existing.host !== host ||
+                existing.port !== port ||
+                existing.encryption !== encryption ||
+                existing.username !== username)
+        ) {
+            errors.push("Enter the SMTP password again when you change the host, port, encryption or username");
+        }
 
         if (errors.length) {
             return res.status(400).json({ message: errors[0], errors });
@@ -183,15 +197,17 @@ export const testSmtpSettings = async (req, res) => {
             return res.status(400).json({ message });
         }
 
+        let address;
         try {
-            await assertPublicSmtpHost(settings.host);
+            address = await assertPublicSmtpHost(settings.host);
         } catch (hostError) {
             await record(false, hostError.message);
             return res.status(400).json({ message: hostError.message });
         }
 
         // A one-off connection (not the shared pool), closed afterwards.
-        const transporter = nodemailer.createTransport(transportOptions(settings, password));
+        // It goes to the checked address, never the name again.
+        const transporter = nodemailer.createTransport(transportOptions(settings, password, address));
         try {
             await transporter.verify();
             await transporter.sendMail({

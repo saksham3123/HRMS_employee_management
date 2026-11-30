@@ -53,12 +53,14 @@ const authMiddleware = async (req, res, next) => {
        
 
 
-        // Tokens issued before the last password reset no longer work, so a
-        // reset also signs out every other device (iat is in seconds).
+        // Tokens issued before the last password change or reset no longer
+        // work, so it signs out every other device. iat is whole seconds, so
+        // compare in milliseconds: a token from earlier in the same second as
+        // the change is rejected too.
         if (
             user.password_changed_at &&
             typeof decoded.iat === "number" &&
-            decoded.iat < Math.floor(user.password_changed_at.getTime() / 1000)
+            decoded.iat * 1000 < user.password_changed_at.getTime()
         ) {
             return res.status(401).json({
                 message: "Your password was changed. Please sign in again.",

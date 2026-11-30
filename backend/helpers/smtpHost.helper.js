@@ -37,7 +37,9 @@ const isBlockedAddress = (address, family) => {
 };
 
 // Throws (with a message an admin can read) unless every address the host
-// resolves to is public.
+// resolves to is public. Returns the address to connect to: callers must
+// connect to exactly this IP, not the name, or the DNS answer could change
+// to an internal address between this check and the connection.
 export const assertPublicSmtpHost = async (host) => {
     const name = String(host ?? "").trim().toLowerCase();
     if (!name || name === "localhost" || name.endsWith(".localhost")) {
@@ -54,4 +56,6 @@ export const assertPublicSmtpHost = async (host) => {
     if (!addresses.length || addresses.some(({ address, family }) => isBlockedAddress(address, family))) {
         throw new Error("This SMTP host points to a private or internal address. Use your mail provider's public server.");
     }
+
+    return addresses[0].address;
 };

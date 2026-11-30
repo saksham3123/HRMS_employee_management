@@ -1,10 +1,10 @@
 import prisma from "../config/prisma.js";
-import { isMailEnabled, sendMail } from "../config/mailer.js";
+import { withMailer } from "../config/mailer.js";
 import { passwordResetEmail, welcomeEmail } from "./emailTemplates.js";
 
 // Emails that PeopleDesk sends when something happens. Callers don't await
 // these: the request answers straight away and the email goes out in the
-// background. sendMail never throws, so a failed email can't break anything.
+// background. Sending never throws, so a failed email can't break anything.
 
 // Company name and its login page (/cybersigma/login).
 const getCompany = async (organizationId) => {
@@ -24,30 +24,37 @@ const getCompany = async (organizationId) => {
 };
 
 // people: [{ name, email, password }]
-// Sends one after another (Gmail allows only a few connections at a time).
+// Sends one after another (Gmail allows only a few connections at a time),
+// all through one connection: the SMTP settings are looked up once.
 export const sendWelcomeEmails = async (organizationId, people) => {
-        if (!people.length || !(await isMailEnabled(organizationId))) return;
-
+    // Inside the try: callers don't await this, so a failed lookup here
+    // would otherwise be an unhandled rejection and stop the server.
     try {
+        if (!people.length) return;
+
         const company = await getCompany(organizationId);
         let sent = 0;
 
-        for (const person of people) {
-            const ok = await sendMail({
-                organizationId,
-                to: person.email,
-                ...welcomeEmail({
-                    name: person.name,
-                    email: person.email,
-                    password: person.password,
-                    companyName: company.name,
-                    loginUrl: company.loginUrl,
-                }),
-            });
-            if (ok) sent += 1;
-        }
+        const ready = await withMailer(organizationId, async (send) => {
+            for (const person of people) {
+                const ok = await send({
+                    to: person.email,
+                    ...welcomeEmail({
+                        name: person.name,
+                        email: person.email,
+                        password: person.password,
+                        companyName: company.name,
+                        loginUrl: company.loginUrl,
+                    }),
+                });
+                if (ok) sent += 1;
+            }
+            return true;
+        });
 
-        console.log(`Welcome emails: ${sent} of ${people.length} sent for organization ${organizationId}`);
+        if (ready) {
+            console.log(`Welcome emails: ${sent} of ${people.length} sent for organization ${organizationId}`);
+        }
     } catch (error) {
         console.error("Welcome emails failed:", error.message);
     }
@@ -58,22 +65,22 @@ export const sendWelcomeEmails = async (organizationId, people) => {
 // "check your inbox" message either way and can ask HR).
 export const sendPasswordResetEmail = async (organizationId, person) => {
     try {
-        if (!(await isMailEnabled(organizationId))) {
-            console.log(`Password reset for organization ${organizationId} not emailed: email isn't set up`);
-            return;
-        }
-
         const company = await getCompany(organizationId);
-        await sendMail({
-            organizationId,
-            to: person.email,
-            ...passwordResetEmail({
-                name: person.name,
-                companyName: company.name,
-                resetUrl: company.resetUrl(person.token),
-                minutes: person.minutes,
-            }),
-        });
+        const ready = await withMailer(organizationId, (send) =>
+            send({
+                to: person.email,
+                ...passwordResetEmail({
+                    name: person.name,
+                    companyName: company.name,
+                    resetUrl: company.resetUrl(person.token),
+                    minutes: person.minutes,
+                }),
+            }).then(() => true)
+        );
+
+        if (!ready) {
+            console.log(`Password reset for organization ${organizationId} not emailed: email isn't set up`);
+        }
     } catch (error) {
         console.error("Password reset email failed:", error.message);
     }

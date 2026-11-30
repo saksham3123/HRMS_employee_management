@@ -808,12 +808,27 @@ export const changePassword = async (req, res) => {
 
         const hashedPassword = await bcrypt.hash(newPassword, 10);
 
+        // password_changed_at signs out every other device (auth middleware).
+        const changedAt = new Date();
+
         await req.db.users.update({
             where: { id: user.id },
-            data: { password: hashedPassword, updated_at: new Date() },
+            data: { password: hashedPassword, password_changed_at: changedAt, updated_at: changedAt },
         });
 
-        return res.status(200).json({ message: "Password changed successfully" });
+        // A fresh token keeps this device signed in. Its iat is rounded up to
+        // the next second so it isn't older than password_changed_at.
+        const token = jwt.sign(
+            {
+                userId: req.user.userId,
+                role: req.user.role,
+                iat: Math.ceil(changedAt.getTime() / 1000),
+            },
+            process.env.JWT_SECRET,
+            { expiresIn: "7d" }
+        );
+
+        return res.status(200).json({ message: "Password changed successfully", token });
     } catch (error) {
         console.error("Change password error:", error);
         return res.status(500).json({ message: "Failed to change password" });

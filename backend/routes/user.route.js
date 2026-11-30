@@ -13,13 +13,16 @@ const router = express.Router()
 router.post("/login" , loginUser)
 
 // Forgot password (no login needed). Limited per IP address so nobody can
-// flood inboxes or guess reset links.
-const resetLimiter = rateLimit({
+// flood inboxes or guess reset links. Separate limits, so asking for links
+// doesn't use up the attempts to use one.
+const limit = () => rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 10,
   message: "Too many attempts. Wait a few minutes and try again.",
 })
-router.post("/forgot-password" , resetLimiter , forgotPassword)
+const forgotLimiter = limit()
+const resetLimiter = limit()
+router.post("/forgot-password" , forgotLimiter , forgotPassword)
 router.post("/reset-password" , resetLimiter , resetPassword)
 router.get("/profile" , authMiddleware , getProfile)
 router.put("/profile" , authMiddleware , updateProfile)

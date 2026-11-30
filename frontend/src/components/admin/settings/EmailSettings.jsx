@@ -297,7 +297,7 @@ export default function EmailSettings() {
               type="password"
               value={form.password}
               onChange={(e) => set("password", e.target.value)}
-              placeholder={settings?.has_password ? "Saved: leave blank to keep it" : ""}
+              placeholder={settings?.has_password ? "Saved: leave blank to keep it (re-enter if you change the server or username)" : ""}
               required={!settings?.has_password}
               autoComplete="new-password"
               className={inputClass}
