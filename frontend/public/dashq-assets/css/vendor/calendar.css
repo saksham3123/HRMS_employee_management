@@ -55,6 +55,7 @@ h2.fc-toolbar-title {
     color: var(--bs-primary);
     border-color: rgba(var(--bs-primary-rgb), .1);
     font-size: 14px;
+    
 }
 
 .fc .fc-button-primary.fc-button-active {
@@ -81,6 +82,7 @@ h2.fc-toolbar-title {
 .fc .fc-toolbar.fc-header-toolbar{
     width: 100%;
     margin-bottom: 8px;
+   
 }
 
 @media (max-width: 575.98px) {

@@ -7,7 +7,8 @@ const inputClass =
 // Change your own password (every role). Used inside a Modal.
 // onDone() runs after a successful change; onCancel() closes without changing;
 // onBusyChange(bool) stops the modal closing while saving.
-export default function ChangePasswordForm({ onDone, onCancel, onBusyChange }) {
+// cancelLabel: text of the cancel button ("Sign out" on the first-login page).
+export default function ChangePasswordForm({ onDone, onCancel, onBusyChange, cancelLabel = "Cancel" }) {
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -123,7 +124,7 @@ export default function ChangePasswordForm({ onDone, onCancel, onBusyChange }) {
           disabled={saving}
           className="rounded-lg border border-slate-300 bg-white px-4 py-2 font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60"
         >
-          Cancel
+          {cancelLabel}
         </button>
         <button
           type="submit"

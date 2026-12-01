@@ -3,6 +3,7 @@ import {
   loginUser,
   logoutUser,
   getCurrentUser,
+  updateStoredUser,
 } from "../services/authService";
 
 const AuthContext = createContext();
@@ -23,8 +24,13 @@ export const AuthProvider = ({ children }) => {
     setUser(null);
   };
 
+  // Update parts of the saved user, e.g. { mustChangePassword: false }.
+  const updateUser = (changes) => {
+    setUser(updateStoredUser(changes));
+  };
+
   return (
-    <AuthContext.Provider value={{ user, login, logout }}>
+    <AuthContext.Provider value={{ user, login, logout, updateUser }}>
       {children}
     </AuthContext.Provider>
   );

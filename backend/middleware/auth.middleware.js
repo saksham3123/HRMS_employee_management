@@ -2,6 +2,11 @@ import jwt from "jsonwebtoken"
 import prisma from "../config/prisma.js";
 import { forOrganization } from "../config/tenant.js";
 
+// The only requests allowed while must_change_password is true.
+const ALLOWED_BEFORE_PASSWORD_CHANGE = new Set([
+    "PUT /api/users/password",
+]);
+
 const authMiddleware = async (req, res, next) => {
     try {
 
@@ -39,6 +44,7 @@ const authMiddleware = async (req, res, next) => {
                 is_active: true,
                 organization_id: true,
                 password_changed_at: true,
+                must_change_password: true,
                 organization: { select: { status: true } },
             },
         });
@@ -71,6 +77,16 @@ const authMiddleware = async (req, res, next) => {
             return res.status(403).json({
                 message: "Your organization's account is suspended",
             })
+        }
+
+        // Still on the password someone else chose (added by an admin or
+        // imported): only changing it is allowed until they do. The code
+        // tells the frontend to open the "Set your password" page.
+        if (user.must_change_password && !ALLOWED_BEFORE_PASSWORD_CHANGE.has(`${req.method} ${req.originalUrl.split("?")[0]}`)) {
+            return res.status(403).json({
+                code: "PASSWORD_CHANGE_REQUIRED",
+                message: "Please set your own password before continuing.",
+            });
         }
 
          req.user = { ...decoded, organizationId: user.organization_id };

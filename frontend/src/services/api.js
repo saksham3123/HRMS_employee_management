@@ -47,6 +47,22 @@ export const apiRequest = async (endpoint, options = {}) => {
     throw new Error("Your session has expired. Please log in again.");
   }
 
+  // Still on a temporary password (e.g. the saved session is from before the
+  // admin added this rule): open the "Set your password" page.
+  if (response.status === 403 && data?.code === "PASSWORD_CHANGE_REQUIRED") {
+    try {
+      const user = JSON.parse(localStorage.getItem("user"));
+      if (user?.organization?.slug) {
+        localStorage.setItem("user", JSON.stringify({ ...user, mustChangePassword: true }));
+        if (!window.location.pathname.endsWith("/set-password")) {
+          window.location.href = `/${user.organization.slug}/set-password`;
+        }
+      }
+    } catch {
+      // No usable saved user: the error below is shown instead.
+    }
+  }
+
   if (!response.ok) {
     throw new Error(data?.message || "Something went wrong");
   }

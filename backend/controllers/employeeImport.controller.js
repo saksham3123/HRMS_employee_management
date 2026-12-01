@@ -259,7 +259,8 @@ export const importUsers = async (req, res) => {
                 try {
                     const result = await req.db.$transaction(async (tx) => {
                         const user = await tx.users.create({
-                            data: { name: row.name, email: row.email, password: row.passwordHash },
+                            // Temporary password: they must pick their own at first sign-in.
+                            data: { name: row.name, email: row.email, password: row.passwordHash, must_change_password: true },
                             select: { id: true },
                         });
 

@@ -26,6 +26,7 @@ export const loginUser = async (req, res) => {
                 email: true,
                 password: true,
                 is_active: true,
+                must_change_password: true,
                 organization: { select: { id: true, name: true, slug: true } },
                 user_roles: {
                     select: {
@@ -113,6 +114,8 @@ export const loginUser = async (req, res) => {
                 role,
                 permissions,
                 organization: user.organization,
+                // true: the frontend sends them to "Set your password" first.
+                mustChangePassword: user.must_change_password,
             },
         });
 
@@ -176,6 +179,9 @@ export const registerUser = async (req, res) => {
                     name: normalizedName,
                     email: normalizedEmail,
                     password: hashedPassword,
+                    // The admin chose this password, so the employee must
+                    // pick their own at first sign-in.
+                    must_change_password: true,
                 },
                 select: { id: true, name: true, email: true },
             });
@@ -813,7 +819,13 @@ export const changePassword = async (req, res) => {
 
         await req.db.users.update({
             where: { id: user.id },
-            data: { password: hashedPassword, password_changed_at: changedAt, updated_at: changedAt },
+            data: {
+                password: hashedPassword,
+                password_changed_at: changedAt,
+                // Their own password now: the first-login lock is lifted.
+                must_change_password: false,
+                updated_at: changedAt,
+            },
         });
 
         // A fresh token keeps this device signed in. Its iat is rounded up to

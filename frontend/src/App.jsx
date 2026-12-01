@@ -4,6 +4,7 @@ import EmployeeProfile from "./pages/EmployeeProfile";
 import LoginPage from "./pages/LoginPage";
 import ForgotPasswordPage from "./pages/ForgotPasswordPage";
 import ResetPasswordPage from "./pages/ResetPasswordPage";
+import SetPasswordPage from "./pages/SetPasswordPage";
 import ProtectedRoute from "./components/auth/ProtectedRoute";
 import Dashboard from "./pages/Dashboard";
 import PlatformLoginPage from "./pages/platform/PlatformLoginPage";
@@ -72,6 +73,8 @@ export default function App() {
         <Route path="/:slug/reset-password" element={<ResetPasswordPage />} />
         <Route element={<ProtectedRoute />}>
           <Route path="/:slug/dashboard/:module?" element={<Dashboard />} />
+          {/* First sign-in with a temporary password (see ProtectedRoute) */}
+          <Route path="/:slug/set-password" element={<SetPasswordPage />} />
         </Route>
 
         {/* Self-service pages: everyone except admins (see dashboardModules.js) */}

@@ -37,6 +37,16 @@ export const resetPassword = (token, newPassword) =>
     body: JSON.stringify({ token, newPassword }),
   });
 
+// Merges changes into the saved user (e.g. after the first-login password
+// change) and returns the updated user.
+export const updateStoredUser = (changes) => {
+  const current = getCurrentUser();
+  if (!current) return null;
+  const updated = { ...current, ...changes };
+  localStorage.setItem("user", JSON.stringify(updated));
+  return updated;
+};
+
 // Logout user or admin
 export const logoutUser = () => {
   localStorage.removeItem("token");

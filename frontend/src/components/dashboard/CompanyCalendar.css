@@ -52,7 +52,9 @@
   border-radius: 0.5rem;
   box-shadow: none;
   text-transform: none;
+  margin-right: 10px;
 }
+
 
 .pd-fc .fc .fc-button:focus-visible {
   outline: 2px solid var(--pd-fc-muted);

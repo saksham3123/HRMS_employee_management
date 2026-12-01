@@ -346,6 +346,9 @@ export const createOrganization = async (req, res) => {
                     name: admin.name.trim(),
                     email: adminEmail,
                     password: hashedPassword,
+                    // Chosen by the platform admin: the company admin picks
+                    // their own at first sign-in.
+                    must_change_password: true,
                     organization_id: organization.id,
                 },
                 select: { id: true, name: true, email: true },
