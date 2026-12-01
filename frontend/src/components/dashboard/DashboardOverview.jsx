@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import AttendanceActions from "../attendance/AttendanceActions";
+import CompanyCalendar from "./CompanyCalendar";
 import { getTodayAttendance } from "../../services/attendanceService";
 import { getTodayAttendanceForAdmin } from "../../services/adminService";
 import managerService from "../../services/managerServices";
@@ -212,6 +213,9 @@ export default function DashboardOverview({ user, hasPermission }) {
             {myLeave.data && <MyLeave requests={myLeave.data} />}
           </OverviewPanel>
         )}
+
+        {/* Everyone sees it; only admins can add or change events. */}
+        <CompanyCalendar user={user} />
       </div>
     </>
   );

@@ -1,0 +1,198 @@
+/* FullCalendar inside the dashboard's "Company calendar" box.
+   FullCalendar reads these --fc-* variables; the rest matches the dashboard.
+   Dark mode follows <html data-theme="dark"> like the rest of the app. */
+
+.pd-fc {
+  --fc-border-color: #e2e8f0;
+  --fc-page-bg-color: transparent;
+  --fc-neutral-bg-color: #f8fafc;
+  --fc-today-bg-color: transparent;
+  --fc-button-text-color: #334155;
+  --fc-button-bg-color: #ffffff;
+  --fc-button-border-color: #cbd5e1;
+  --fc-button-hover-bg-color: #f1f5f9;
+  --fc-button-hover-border-color: #cbd5e1;
+  --fc-button-active-bg-color: #e2e8f0;
+  --fc-button-active-border-color: #cbd5e1;
+  --fc-highlight-color: rgb(15 23 42 / 8%);
+  --pd-fc-text: #0f172a;
+  --pd-fc-muted: #64748b;
+  --pd-fc-selected-bg: #0f172a;
+  --pd-fc-selected-text: #ffffff;
+  --pd-fc-public: #dc2626;
+  --pd-fc-public-bg: #fef2f2;
+  --pd-fc-company: #b45309;
+  --pd-fc-company-bg: #fffbeb;
+  --pd-fc-event: #334155;
+  --pd-fc-event-bg: #f1f5f9;
+
+  font-size: 0.875rem;
+  transition: opacity 0.15s;
+}
+
+.pd-fc.is-loading {
+  opacity: 0.6;
+}
+
+/* Toolbar: month title in the middle, arrows + Today on the left. */
+.pd-fc .fc .fc-toolbar.fc-header-toolbar {
+  margin-bottom: 0.75rem;
+}
+
+.pd-fc .fc .fc-toolbar-title {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--pd-fc-text);
+}
+
+.pd-fc .fc .fc-button {
+  padding: 0.3rem 0.6rem;
+  font-size: 0.8rem;
+  font-weight: 500;
+  border-radius: 0.5rem;
+  box-shadow: none;
+  text-transform: none;
+}
+
+.pd-fc .fc .fc-button:focus-visible {
+  outline: 2px solid var(--pd-fc-muted);
+  outline-offset: 2px;
+}
+
+.pd-fc .fc .fc-button-primary:disabled {
+  opacity: 0.5;
+}
+
+/* Grid */
+.pd-fc .fc-theme-standard .fc-scrollgrid {
+  border-radius: 0.75rem;
+  overflow: hidden;
+}
+
+.pd-fc .fc .fc-col-header-cell-cushion {
+  padding: 0.4rem 0;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--pd-fc-muted);
+  text-decoration: none;
+}
+
+.pd-fc .fc .fc-daygrid-day {
+  cursor: pointer;
+}
+
+.pd-fc .fc .fc-daygrid-day-frame {
+  min-height: 4.25rem;
+}
+
+.pd-fc .fc .fc-daygrid-day-number {
+  padding: 0.3rem 0.45rem;
+  color: var(--pd-fc-text);
+  text-decoration: none;
+}
+
+.pd-fc .fc .fc-day-other .fc-daygrid-day-number {
+  color: var(--pd-fc-muted);
+  opacity: 0.6;
+}
+
+/* Today: a ring around the date number. */
+.pd-fc .fc .fc-day-today .fc-daygrid-day-number {
+  margin: 0.15rem;
+  padding: 0.15rem 0.4rem;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1px var(--pd-fc-muted);
+  font-weight: 600;
+}
+
+/* The day picked on the right-hand side. */
+.pd-fc .fc .fc-daygrid-day.pd-fc-selected .fc-daygrid-day-frame {
+  box-shadow: inset 0 0 0 2px var(--pd-fc-selected-bg);
+}
+
+.pd-fc .fc .fc-daygrid-day.pd-fc-selected .fc-daygrid-day-number {
+  margin: 0.15rem;
+  padding: 0.15rem 0.4rem;
+  border-radius: 999px;
+  background: var(--pd-fc-selected-bg);
+  color: var(--pd-fc-selected-text);
+  font-weight: 600;
+  opacity: 1;
+}
+
+/* Events: small coloured bars. */
+.pd-fc .fc .fc-daygrid-event {
+  margin-top: 1px;
+  padding: 0 0.3rem;
+  border: 0;
+  border-left: 3px solid transparent;
+  border-radius: 0.3rem;
+  font-size: 0.72rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.pd-fc .fc .fc-daygrid-dot-event .fc-daygrid-event-dot {
+  display: none;
+}
+
+/* FullCalendar paints event text white on its inner element; use the
+   colour of the event kind instead (set on the bar below). */
+.pd-fc .fc .fc-event-main,
+.pd-fc .fc .fc-event-title,
+.pd-fc .fc .fc-event-time {
+  color: inherit;
+}
+
+.pd-fc .fc .pd-fc-public {
+  background: var(--pd-fc-public-bg);
+  border-left-color: var(--pd-fc-public);
+  color: var(--pd-fc-public);
+}
+
+.pd-fc .fc .pd-fc-company-holiday {
+  background: var(--pd-fc-company-bg);
+  border-left-color: var(--pd-fc-company);
+  color: var(--pd-fc-company);
+}
+
+.pd-fc .fc .pd-fc-event {
+  background: var(--pd-fc-event-bg);
+  border-left-color: var(--pd-fc-event);
+  color: var(--pd-fc-event);
+}
+
+.pd-fc .fc .fc-daygrid-more-link {
+  font-size: 0.72rem;
+  color: var(--pd-fc-muted);
+}
+
+.pd-fc .fc .fc-popover {
+  border-radius: 0.5rem;
+  box-shadow: 0 10px 25px -10px rgb(0 0 0 / 30%);
+}
+
+/* ---------- Dark theme (same palette as index.css) ---------- */
+:root[data-theme="dark"] .pd-fc {
+  --fc-border-color: #253745;
+  --fc-neutral-bg-color: #182a37;
+  --fc-page-bg-color: #11212d;
+  --fc-button-text-color: #ccd0cf;
+  --fc-button-bg-color: #253745;
+  --fc-button-border-color: #4a5c6a;
+  --fc-button-hover-bg-color: #2f4454;
+  --fc-button-hover-border-color: #4a5c6a;
+  --fc-button-active-bg-color: #4a5c6a;
+  --fc-button-active-border-color: #4a5c6a;
+  --fc-highlight-color: rgb(204 208 207 / 10%);
+  --pd-fc-text: #ccd0cf;
+  --pd-fc-muted: #9ba8ab;
+  --pd-fc-selected-bg: #ccd0cf;
+  --pd-fc-selected-text: #06141b;
+  --pd-fc-public: #fca5a5;
+  --pd-fc-public-bg: rgb(239 68 68 / 14%);
+  --pd-fc-company: #fcd34d;
+  --pd-fc-company-bg: rgb(245 158 11 / 14%);
+  --pd-fc-event: #ccd0cf;
+  --pd-fc-event-bg: #253745;
+}

@@ -87,7 +87,6 @@ export default function EmployeeList({
   onDelete,
   deletingId = null,
   onRoleChange,
-  updatingRoleId = null,
 }) {
   const canDelete = typeof onDelete === "function";
   const canEditRole = typeof onRoleChange === "function";

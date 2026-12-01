@@ -7,6 +7,8 @@ import {
   getPlatformAdmin,
 } from "../../services/platformService";
 
+// Shared with other platform pages. Only affects hot reload while developing.
+// eslint-disable-next-line react-refresh/only-export-components
 export const platformNavigation = [
   { key: "overview", label: "Overview", icon: "bi-grid-1x2", path: "/platform" },
   { key: "companies", label: "Companies", icon: "bi-buildings", path: "/platform/companies" },

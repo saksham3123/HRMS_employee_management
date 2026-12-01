@@ -10,6 +10,8 @@ export default function OrganizationDetails({ organizationId, refreshKey, onClos
 
   useEffect(() => {
     let active = true;
+    // Reset before loading another company (same pattern as CompanyCalendar).
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setLoading(true);
     setError("");
 

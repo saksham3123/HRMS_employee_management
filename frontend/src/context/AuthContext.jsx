@@ -30,7 +30,9 @@ export const AuthProvider = ({ children }) => {
   );
 };
 
-// Custom hook to access authentication
+// Custom hook to access authentication. Kept next to its provider; this
+// only affects hot reload while developing.
+// eslint-disable-next-line react-refresh/only-export-components
 export const useAuth = () => {
   return useContext(AuthContext);
 };

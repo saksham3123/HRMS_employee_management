@@ -7,6 +7,7 @@ import {
   testSmtpSettings,
 } from "../../../services/smtpService";
 import { confirmAction } from "../../../utils/confirmAction";
+import { showToast } from "../../../utils/showToast";
 
 // Settings -> Email (company admins). Each company enters its own outgoing
 // mail server; PeopleDesk sends that company's welcome, leave and password
@@ -183,11 +184,14 @@ export default function EmailSettings() {
   const handleTest = async () => {
     setMessage(null);
     setTesting(true);
+    // The result shows as a toast: the message area is at the top of the
+    // page, far from this button.
+    showToast({ tone: "loading", title: "Sending test email...", text: `To ${testTo.trim()}` });
     try {
       const data = await testSmtpSettings(testTo.trim());
-      setMessage({ tone: "success", text: data.message });
+      showToast({ tone: "success", title: "Test email sent", text: data.message });
     } catch (err) {
-      setMessage({ tone: "error", text: err.message });
+      showToast({ tone: "error", title: "Test email failed", text: err.message });
     } finally {
       // The result (pass or fail) is saved on the server: reload the status.
       getSmtpSettings()

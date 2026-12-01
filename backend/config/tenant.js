@@ -12,6 +12,7 @@ export const TENANT_MODELS = new Set([
   "leave_requests",
   "attendance",
   "employee_reporting",
+  "calendar_events",
 ]);
 
 // Operations whose `where` gets the company filter.

@@ -55,6 +55,8 @@ export default function PlatformDashboard() {
   }, []);
 
   useEffect(() => {
+    // loadData() sets state around a request, which is fine here.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     loadData();
   }, [loadData]);
 

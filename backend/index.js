@@ -12,6 +12,7 @@ import designationRoutes from "./routes/designation.route.js";
 import managerRoutes from "./routes/manager.route.js"
 import platformRoutes from "./routes/platform.route.js";
 import publicRoutes from "./routes/public.route.js";
+import calendarRoutes from "./routes/calendar.route.js";
 import { verifyMailer } from "./config/mailer.js";
 
 
@@ -40,6 +41,7 @@ app.use("/api/designations", designationRoutes);
 app.use("/api/manager", managerRoutes);
 app.use("/api/platform", platformRoutes);
 app.use("/api/public", publicRoutes);
+app.use("/api/calendar", calendarRoutes);
 
 
 

@@ -152,6 +152,8 @@ export function StatusBadge({ status }) {
   );
 }
 
+// Shared with other platform pages. Only affects hot reload while developing.
+// eslint-disable-next-line react-refresh/only-export-components
 export function formatDate(date) {
   if (!date) return "—";
   const parsed = new Date(date);

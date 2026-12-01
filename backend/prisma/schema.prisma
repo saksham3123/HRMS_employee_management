@@ -172,6 +172,7 @@ model organizations {
   attendance         attendance[]
   employee_reporting employee_reporting[]
   smtp_settings      smtp_settings?
+  calendar_events    calendar_events[]
 }
 
 model permissions {
@@ -231,6 +232,7 @@ model users {
   password_changed_at  DateTime?  @db.Timestamptz(6)
   password_resets      password_resets[]
   smtp_settings_saved  smtp_settings[]
+  calendar_events_created calendar_events[]
 
   @@index([organization_id])
 }
@@ -314,4 +316,37 @@ model smtp_settings {
 }
 
 
+// Indian public holidays (DoPT gazetted list for central government offices
+// in Delhi). The same for every company, so there's no organization_id.
+// Filled by the calendar migration; add next year's list with a new one.
+model public_holidays {
+  id   Int      @id @default(autoincrement())
+  date DateTime @db.Date
+  name String   @db.VarChar(150)
 
+  @@unique([date, name])
+  @@index([date])
+}
+
+// A company's own calendar entries, added by its admin and seen by everyone
+// in the company. is_holiday: the office is closed (e.g. a company holiday);
+// otherwise it's an event (offsite, town hall...).
+/// This table contains a check constraint (end_date >= start_date) added by hand in the migration.
+model calendar_events {
+  id              Int           @id @default(autoincrement())
+  organization_id Int
+  title           String        @db.VarChar(150)
+  description     String?       @db.VarChar(1000)
+  start_date      DateTime      @db.Date
+  // same as start_date for a one-day entry
+  end_date        DateTime      @db.Date
+  is_holiday      Boolean       @default(false)
+  // admin who added it
+  created_by      Int?
+  created_at      DateTime      @default(now()) @db.Timestamptz(6)
+  updated_at      DateTime      @default(now()) @db.Timestamptz(6)
+  organization    organizations @relation(fields: [organization_id], references: [id], onDelete: Cascade)
+  creator         users?        @relation(fields: [created_by], references: [id], onDelete: SetNull)
+
+  @@index([organization_id, start_date])
+}
