@@ -1,4 +1,5 @@
 import { userHasPermission } from "../middleware/permission.middleware.js";
+import { notifyLeaveDecided, notifyLeaveRequested } from "../helpers/notify.helper.js";
 
 // All queries go through req.db, the client scoped to the user's organization
 // (config/tenant.js), so one company never sees another company's leave.
@@ -202,6 +203,10 @@ export const createLeaveRequest = async (req, res) => {
             },
         });
 
+        // Emails the manager and HR with Approve/Reject links. Not awaited,
+        // and it never throws: the request is saved whatever happens to email.
+        notifyLeaveRequested(req.user.organizationId, leaveRequest.id);
+
         return res.status(201).json({
             message: "Leave request submitted successfully",
             leaveRequest,
@@ -309,6 +314,155 @@ const RESULT_MESSAGES = {
     pending: "Your decision is saved. It's waiting on the other approver.",
 };
 
+// The decision itself, used by the dashboard (reviewLeaveRequest) and by
+// the Approve/Reject links in emails (leaveAction.controller.js), so both
+// follow exactly the same rules. db is a client scoped to the organization
+// (req.db, or forOrganization(id) for the email links).
+// onlyStep: "hr" | "manager" limits which decision may be given (an email
+// link is for one step only). Returns { code, body } for the HTTP answer.
+export const decideLeaveRequest = async (
+    db,
+    { organizationId, requestId, reviewerId, status, comment, onlyStep = null }
+) => {
+    const canManageAll = await userHasPermission(reviewerId, "leave.manage");
+    const canApproveTeam = await userHasPermission(reviewerId, "leave.approve.team");
+
+    return db.$transaction(async (tx) => {
+        // Lock the request so two reviewers can't both read "pending" and
+        // leave it half-decided. Raw SQL isn't tenant-scoped, hence the
+        // organization filter.
+        const locked = await tx.$queryRaw`
+            SELECT id FROM leave_requests
+            WHERE id = ${requestId} AND organization_id = ${organizationId}
+            FOR UPDATE`;
+
+        if (locked.length === 0) {
+            return { code: 404, body: { message: "Leave request not found" } };
+        }
+
+        const request = await tx.leave_requests.findUnique({
+            where: { id: requestId },
+            select: {
+                status: true,
+                employee_id: true,
+                hr_status: true,
+                hr_reviewed_by: true,
+                manager_status: true,
+                manager_reviewed_by: true,
+                employees: { select: { user_id: true } },
+            },
+        });
+
+        if (request.employees.user_id === reviewerId) {
+            return { code: 403, body: { message: "You cannot review your own leave request" } };
+        }
+
+        const now = new Date();
+
+        if (status === "cancelled") {
+            if (!canManageAll) {
+                return { code: 403, body: { message: "Only HR or an admin can cancel a leave request" } };
+            }
+            if (!["pending", "approved"].includes(request.status)) {
+                return {
+                    code: 409,
+                    body: { message: `This request is already ${request.status}`, currentStatus: request.status },
+                };
+            }
+
+            const leaveRequest = await tx.leave_requests.update({
+                where: { id: requestId },
+                data: {
+                    status: "cancelled",
+                    reviewed_by: reviewerId,
+                    reviewed_at: now,
+                    review_comment: comment,
+                    updated_at: now,
+                },
+            });
+
+            return { code: 200, body: { message: "Leave request cancelled.", leaveRequest } };
+        }
+
+        if (request.status !== "pending") {
+            return {
+                code: 409,
+                body: { message: `This request is already ${request.status}`, currentStatus: request.status },
+            };
+        }
+
+        const isReportingManager =
+            canApproveTeam &&
+            Boolean(
+                await tx.employee_reporting.findFirst({
+                    where: {
+                        employee_id: request.employee_id,
+                        effective_to: null,
+                        manager: { user_id: reviewerId },
+                    },
+                    select: { id: true },
+                })
+            );
+
+        let step = null;
+        if (
+            (!onlyStep || onlyStep === "manager") &&
+            isReportingManager &&
+            request.manager_status === "pending" &&
+            request.hr_reviewed_by !== reviewerId
+        ) {
+            step = "manager";
+        } else if (
+            (!onlyStep || onlyStep === "hr") &&
+            canManageAll &&
+            request.hr_status === "pending" &&
+            request.manager_reviewed_by !== reviewerId
+        ) {
+            step = "hr";
+        }
+
+        if (!step) {
+            const involved = canManageAll || isReportingManager;
+            return {
+                code: involved ? 409 : 403,
+                body: {
+                    message: involved
+                        ? "There's no decision left for you to give on this request"
+                        : "You can only review leave requests from your direct reports",
+                },
+            };
+        }
+
+        const hrStatus = step === "hr" ? status : request.hr_status;
+        const managerStatus = step === "manager" ? status : request.manager_status;
+        const overall = overallStatus(hrStatus, managerStatus);
+
+        const stepData =
+            step === "hr"
+                ? { hr_status: status, hr_reviewed_by: reviewerId, hr_reviewed_at: now, hr_comment: comment }
+                : {
+                      manager_status: status,
+                      manager_reviewed_by: reviewerId,
+                      manager_reviewed_at: now,
+                      manager_comment: comment,
+                  };
+
+        const leaveRequest = await tx.leave_requests.update({
+            where: { id: requestId },
+            data: {
+                ...stepData,
+                status: overall,
+                reviewed_by: reviewerId,
+                reviewed_at: now,
+                review_comment: comment,
+                updated_at: now,
+            },
+        });
+
+        return { code: 200, body: { message: RESULT_MESSAGES[overall], leaveRequest, step } };
+    });
+};
+
 export const reviewLeaveRequest = async (req, res) => {
     const { id } = req.params;
     const { status, reviewComment = "" } = req.body;
@@ -336,141 +490,18 @@ export const reviewLeaveRequest = async (req, res) => {
     const comment = reviewComment.trim() || null;
 
     try {
-        const canManageAll = await userHasPermission(reviewerId, "leave.manage");
-        const canApproveTeam = await userHasPermission(reviewerId, "leave.approve.team");
-
-        const { code, body } = await req.db.$transaction(async (tx) => {
-            // Lock the request so two reviewers can't both read "pending" and
-            // leave it half-decided. Raw SQL isn't tenant-scoped, hence the
-            // organization filter.
-            const locked = await tx.$queryRaw`
-                SELECT id FROM leave_requests
-                WHERE id = ${requestId} AND organization_id = ${req.user.organizationId}
-                FOR UPDATE`;
-
-            if (locked.length === 0) {
-                return { code: 404, body: { message: "Leave request not found" } };
-            }
-
-            const request = await tx.leave_requests.findUnique({
-                where: { id: requestId },
-                select: {
-                    status: true,
-                    employee_id: true,
-                    hr_status: true,
-                    hr_reviewed_by: true,
-                    manager_status: true,
-                    manager_reviewed_by: true,
-                    employees: { select: { user_id: true } },
-                },
-            });
-
-            if (request.employees.user_id === reviewerId) {
-                return { code: 403, body: { message: "You cannot review your own leave request" } };
-            }
-
-            const now = new Date();
-
-            if (status === "cancelled") {
-                if (!canManageAll) {
-                    return { code: 403, body: { message: "Only HR or an admin can cancel a leave request" } };
-                }
-                if (!["pending", "approved"].includes(request.status)) {
-                    return {
-                        code: 409,
-                        body: { message: `This request is already ${request.status}`, currentStatus: request.status },
-                    };
-                }
-
-                const leaveRequest = await tx.leave_requests.update({
-                    where: { id: requestId },
-                    data: {
-                        status: "cancelled",
-                        reviewed_by: reviewerId,
-                        reviewed_at: now,
-                        review_comment: comment,
-                        updated_at: now,
-                    },
-                });
-
-                return { code: 200, body: { message: "Leave request cancelled.", leaveRequest } };
-            }
-
-            if (request.status !== "pending") {
-                return {
-                    code: 409,
-                    body: { message: `This request is already ${request.status}`, currentStatus: request.status },
-                };
-            }
-
-            const isReportingManager =
-                canApproveTeam &&
-                Boolean(
-                    await tx.employee_reporting.findFirst({
-                        where: {
-                            employee_id: request.employee_id,
-                            effective_to: null,
-                            manager: { user_id: reviewerId },
-                        },
-                        select: { id: true },
-                    })
-                );
-
-            let step = null;
-            if (
-                isReportingManager &&
-                request.manager_status === "pending" &&
-                request.hr_reviewed_by !== reviewerId
-            ) {
-                step = "manager";
-            } else if (
-                canManageAll &&
-                request.hr_status === "pending" &&
-                request.manager_reviewed_by !== reviewerId
-            ) {
-                step = "hr";
-            }
-
-            if (!step) {
-                const involved = canManageAll || isReportingManager;
-                return {
-                    code: involved ? 409 : 403,
-                    body: {
-                        message: involved
-                            ? "There's no decision left for you to give on this request"
-                            : "You can only review leave requests from your direct reports",
-                    },
-                };
-            }
-
-            const hrStatus = step === "hr" ? status : request.hr_status;
-            const managerStatus = step === "manager" ? status : request.manager_status;
-            const overall = overallStatus(hrStatus, managerStatus);
-
-            const stepData =
-                step === "hr"
-                    ? { hr_status: status, hr_reviewed_by: reviewerId, hr_reviewed_at: now, hr_comment: comment }
-                    : {
-                          manager_status: status,
-                          manager_reviewed_by: reviewerId,
-                          manager_reviewed_at: now,
-                          manager_comment: comment,
-                      };
-
-            const leaveRequest = await tx.leave_requests.update({
-                where: { id: requestId },
-                data: {
-                    ...stepData,
-                    status: overall,
-                    reviewed_by: reviewerId,
-                    reviewed_at: now,
-                    review_comment: comment,
-                    updated_at: now,
-                },
-            });
-
-            return { code: 200, body: { message: RESULT_MESSAGES[overall], leaveRequest, step } };
+        const { code, body } = await decideLeaveRequest(req.db, {
+            organizationId: req.user.organizationId,
+            requestId,
+            reviewerId,
+            status,
+            comment,
         });
+
+        // Final answer (approved / rejected / cancelled): tell the employee.
+        if (code === 200 && body.leaveRequest.status !== "pending") {
+            notifyLeaveDecided(req.user.organizationId, requestId);
+        }
 
         return res.status(code).json(body);
     } catch (error) {

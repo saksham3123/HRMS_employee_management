@@ -131,6 +131,7 @@ model leave_requests {
 
   organization_id Int
   organization    organizations @relation(fields: [organization_id], references: [id])
+  action_tokens   leave_action_tokens[]
 
   @@index([employee_id], map: "idx_leave_requests_employee")
   @@index([status], map: "idx_leave_requests_status")
@@ -173,6 +174,8 @@ model organizations {
   employee_reporting employee_reporting[]
   smtp_settings      smtp_settings?
   calendar_events    calendar_events[]
+  leave_action_tokens leave_action_tokens[]
+  plan_upgrade_requests plan_upgrade_requests[]
 }
 
 model permissions {
@@ -233,6 +236,8 @@ model users {
   password_resets      password_resets[]
   smtp_settings_saved  smtp_settings[]
   calendar_events_created calendar_events[]
+  leave_action_tokens  leave_action_tokens[]
+  plan_upgrade_requests plan_upgrade_requests[]
 
   @@index([organization_id])
 }
@@ -247,8 +252,8 @@ model platform_admins {
   is_active      Boolean         @default(true)
   created_at     DateTime        @default(now()) @db.Timestamptz(6)
   updated_at     DateTime        @default(now()) @updatedAt @db.Timestamptz(6)
+  plan_upgrade_requests_decided plan_upgrade_requests[]
 
-  
 }
 
 // Subscription plans, shared by every company (not a tenant table).
@@ -268,6 +273,7 @@ model plans {
   created_at    DateTime        @default(now()) @db.Timestamptz(6)
   updated_at    DateTime        @default(now()) @updatedAt @db.Timestamptz(6)
   organizations organizations[]
+  upgrade_requests plan_upgrade_requests[]
 }
 
 
@@ -349,4 +355,53 @@ model calendar_events {
   creator         users?        @relation(fields: [created_by], references: [id], onDelete: SetNull)
 
   @@index([organization_id, start_date])
+}
+
+// Personal Approve/Reject links in leave request emails. One row per
+// approver per request: user_id gives the decision for `step` ("hr" or
+// "manager"). The email carries the raw token; only its SHA-256 hash is
+// stored. A link works once, until expires_at, and only while that decision
+// is still open (checked again when it's used).
+/// This table contains a check constraint (step IN ('hr','manager')) added by hand in the migration.
+model leave_action_tokens {
+  id               Int            @id @default(autoincrement())
+  organization_id  Int
+  leave_request_id Int
+  user_id          Int
+  step             String         @db.VarChar(10)
+  token_hash       String         @unique @db.VarChar(64)
+  expires_at       DateTime       @db.Timestamptz(6)
+  used_at          DateTime?      @db.Timestamptz(6)
+  created_at       DateTime       @default(now()) @db.Timestamptz(6)
+  organization     organizations  @relation(fields: [organization_id], references: [id], onDelete: Cascade)
+  leave_request    leave_requests @relation(fields: [leave_request_id], references: [id], onDelete: Cascade)
+  user             users          @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@index([leave_request_id])
+  @@index([organization_id])
+}
+
+// A company admin asking the platform to move them to another plan. The
+// platform admin approves (the company switches plan) or rejects it.
+// requested_by / decided_by go to NULL if that person is ever deleted, so the
+// history stays.
+/// This table contains check constraints and a partial unique index (one pending request per company) added by hand in the migration.
+model plan_upgrade_requests {
+  id                Int              @id @default(autoincrement())
+  organization_id   Int
+  requested_plan_id Int
+  message           String?          @db.VarChar(1000)
+  status            String           @default("pending") @db.VarChar(20)
+  requested_by      Int?
+  decided_by        Int?
+  decision_note     String?          @db.VarChar(1000)
+  created_at        DateTime         @default(now()) @db.Timestamptz(6)
+  decided_at        DateTime?        @db.Timestamptz(6)
+  organization      organizations    @relation(fields: [organization_id], references: [id], onDelete: Cascade)
+  requested_plan    plans            @relation(fields: [requested_plan_id], references: [id], onDelete: Restrict)
+  requester         users?           @relation(fields: [requested_by], references: [id], onDelete: SetNull)
+  decider           platform_admins? @relation(fields: [decided_by], references: [id], onDelete: SetNull)
+
+  @@index([organization_id])
+  @@index([status, created_at])
 }

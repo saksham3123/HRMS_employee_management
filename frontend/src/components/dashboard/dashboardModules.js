@@ -86,6 +86,14 @@ export const dashboardModules = [
 },
 
   {
+    key: "plan",
+    title: "Plan & billing",
+    description: "Your plan, its limits and how many seats are in use.",
+    icon: "bi-credit-card",
+    canAccess: (user) => user?.role === "admin",
+  },
+
+  {
     key: "myAttendance",
     title: "My Attendance",
     description: "Clock in and out, and see your attendance history.",

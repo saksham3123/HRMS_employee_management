@@ -16,6 +16,7 @@ import ManagerTeam from "./ManagerTeam";
 import { exportEmployeesExcel } from "../../services/adminService";
 import ImportEmployees from "../admin/ImportEmployees";
 import EmailSettings from "../admin/settings/EmailSettings";
+import PlanBilling from "../admin/settings/PlanBilling";
 
 export default function DashboardModuleContent({
   activeModule,
@@ -153,6 +154,8 @@ export default function DashboardModuleContent({
   }
 
   if (activeModule === "emailSettings") return <EmailSettings />;
+
+  if (activeModule === "plan") return <PlanBilling />;
 
   if (activeModule === "designations") {
     const canManageDesignations = hasPermission("designations.manage");

@@ -127,6 +127,20 @@ export const updatePlanStatus = (id, isActive) =>
     body: JSON.stringify({ is_active: isActive }),
   });
 
+// ---------- plan change requests (from company admins) ----------
+
+// status: "pending" | "approved" | "rejected", or leave out for all.
+export const listUpgradeRequests = async (status) => {
+  const data = await platformRequest(`/upgrade-requests${status ? `?status=${status}` : ""}`);
+  return data?.requests ?? [];
+};
+
+export const decideUpgradeRequest = (id, status, note) =>
+  platformRequest(`/upgrade-requests/${id}`, {
+    method: "PATCH",
+    body: JSON.stringify({ status, note }),
+  });
+
 export const updateOrganizationPlan = (id, plan) =>
   platformRequest(`/organizations/${id}/plan`, {
     method: "PATCH",

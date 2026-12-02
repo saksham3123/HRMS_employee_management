@@ -1,8 +1,9 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import DataTable, { Column } from "datatables.net-react";
 import DtCore from "datatables.net-dt";
 import "datatables.net-dt/css";
 import { confirmAction } from "../../utils/confirmAction";
+import TableFilters, { matchesValue, optionsFrom } from "../common/TableFilters";
 
 
 // DataTables requires registering its engine at module scope.
@@ -18,6 +19,10 @@ const ROLE_LABELS = {
   hr: "HR",
   admin: "Admin",
 };
+
+// Same list the backend accepts (user.controller.js, updateEmployee).
+const EMPLOYMENT_STATUSES = ["active", "on_leave", "probation", "resigned", "terminated"];
+const DEACTIVATED = "deactivated";
 
 // Each row's role editor keeps its own state. DataTables renders a cell once,
 // so state kept in EmployeeList wouldn't reach the cell after it's drawn.
@@ -90,7 +95,8 @@ export default function EmployeeList({
 }) {
   const canDelete = typeof onDelete === "function";
   const canEditRole = typeof onRoleChange === "function";
- 
+  const tableRef = useRef(null);
+
 
   const formatDate = (date) => {
     if (!date) return "—";
@@ -118,6 +124,45 @@ export default function EmployeeList({
       ? status.charAt(0).toUpperCase() + status.slice(1).replace(/_/g, " ")
       : "—";
 
+
+  // Department and designation options come from the people in the list.
+  // Role matches the roles on the account, not the editor drawn in the cell.
+  const filters = [
+    {
+      column: "department",
+      label: "Department",
+      options: optionsFrom(employees, (row) => row.department_name, { noneLabel: "No department" }),
+      match: (row, value) => matchesValue(row.department_name, value),
+    },
+    {
+      column: "designation",
+      label: "Designation",
+      options: optionsFrom(employees, (row) => row.designation_title, { noneLabel: "No designation" }),
+      match: (row, value) => matchesValue(row.designation_title, value),
+    },
+    {
+      column: "role",
+      label: "Role",
+      options: Object.entries(ROLE_LABELS).map(([value, label]) => ({ value, label })),
+      match: (row, value) => (row.roles ?? []).includes(value),
+    },
+    // One Status filter for two fields: the employment status HR sets, and
+    // whether the account can log in (the Deactivate button). A deactivated
+    // person is only under "Deactivated", whatever their employment status
+    // says, so everyone is in exactly one option.
+    {
+      column: "employment",
+      label: "Status",
+      options: [
+        ...EMPLOYMENT_STATUSES.map((value) => ({ value, label: formatStatus(value) })),
+        { value: DEACTIVATED, label: "Deactivated (can't log in)" },
+      ],
+      match: (row, value) =>
+        value === DEACTIVATED
+          ? !row.is_active
+          : Boolean(row.is_active) && row.employment_status === value,
+    },
+  ];
 
   const handleDelete = async (employee) => {
     const confirmed = await confirmAction({
@@ -151,7 +196,10 @@ export default function EmployeeList({
         </p>
       ) : (
         <div className="overflow-x-auto">
+          <TableFilters tableRef={tableRef} filters={filters} />
+
           <DataTable
+            ref={tableRef}
             data={employees}
             className="display flex-nowrap w-full"
             options={{
@@ -191,17 +239,20 @@ export default function EmployeeList({
               data="department_name"
               title="Department"
               render={(value) => orDash(value)}
+              options={{ name: "department" }}
             />
 
             <Column
               data="designation_title"
               title="Designation"
               render={(value) => orDash(value)}
+              options={{ name: "designation" }}
             />
 
             <Column
               title="Role"
               data="id"
+              options={{ name: "role" }}
               orderable={false}
               searchable={false}
             >
@@ -226,6 +277,7 @@ export default function EmployeeList({
               title="Employment"
               data="employment_status"
               render={(status) => formatStatus(status)}
+              options={{ name: "employment" }}
             />
 
             <Column

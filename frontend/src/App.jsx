@@ -5,6 +5,7 @@ import LoginPage from "./pages/LoginPage";
 import ForgotPasswordPage from "./pages/ForgotPasswordPage";
 import ResetPasswordPage from "./pages/ResetPasswordPage";
 import SetPasswordPage from "./pages/SetPasswordPage";
+import LeaveActionPage from "./pages/LeaveActionPage";
 import ProtectedRoute from "./components/auth/ProtectedRoute";
 import Dashboard from "./pages/Dashboard";
 import PlatformLoginPage from "./pages/platform/PlatformLoginPage";
@@ -71,6 +72,8 @@ export default function App() {
         <Route path="/:slug/login" element={<LoginPage />} />
         <Route path="/:slug/forgot-password" element={<ForgotPasswordPage />} />
         <Route path="/:slug/reset-password" element={<ResetPasswordPage />} />
+        {/* Approve/Reject links from leave emails (no login needed) */}
+        <Route path="/:slug/leave-action" element={<LeaveActionPage />} />
         <Route element={<ProtectedRoute />}>
           <Route path="/:slug/dashboard/:module?" element={<Dashboard />} />
           {/* First sign-in with a temporary password (see ProtectedRoute) */}

@@ -6,6 +6,7 @@ import OrganizationsTable from "../../components/platform/OrganizationsTable";
 import OrganizationDetails from "../../components/platform/OrganizationDetails";
 import CreateOrganizationForm from "../../components/platform/CreateOrganizationForm";
 import PlansManager from "../../components/platform/PlansManager";
+import UpgradeRequests from "../../components/platform/UpgradeRequests";
 import Modal from "../../components/common/Modal";
 import {
   createOrganization,
@@ -103,7 +104,7 @@ export default function PlatformDashboard() {
     await loadData();
   }, [loadData]);
 
-  if (!["overview", "companies", "plans"].includes(section)) {
+  if (!["overview", "companies", "plans", "requests"].includes(section)) {
     return <Navigate to="/platform" replace />;
   }
 
@@ -209,6 +210,7 @@ export default function PlatformDashboard() {
       {activeItem === "plans" && (
         <PlansManager plans={plans} loading={loading} onChanged={loadData} />
       )}
+      {activeItem === "requests" && <UpgradeRequests onChanged={loadData} />}
     </PlatformLayout>
   );
 }

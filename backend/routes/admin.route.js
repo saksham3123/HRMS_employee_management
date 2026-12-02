@@ -10,6 +10,7 @@ import { assignReportingManager, getReportingManager, removeReportingManager, up
 import { exportUsers } from "../controllers/exployeeExport.controller.js";
 import { importUsers } from "../controllers/employeeImport.controller.js";
 import { deleteSmtpSettings, getSmtpSettings, saveSmtpSettings, testSmtpSettings } from "../controllers/smtpSettings.controller.js";
+import { createUpgradeRequest, getPlanOverview } from "../controllers/planUpgrade.controller.js";
 
 
 const router = express.Router()
@@ -84,4 +85,8 @@ router.get("/smtp", adminMiddleware, getSmtpSettings)
 router.put("/smtp", adminMiddleware, saveSmtpSettings)
 router.post("/smtp/test", adminMiddleware, testSmtpSettings)
 router.delete("/smtp", adminMiddleware, deleteSmtpSettings)
+
+// Plan & billing: admins only. A platform admin decides upgrade requests.
+router.get("/plan", adminMiddleware, getPlanOverview)
+router.post("/plan/upgrade-requests", adminMiddleware, createUpgradeRequest)
 export default router

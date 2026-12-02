@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import DataTable, { Column } from "datatables.net-react";
 import DtCore from "datatables.net-dt";
 import "datatables.net-dt/css";
@@ -8,6 +8,7 @@ import {
 } from "../../services/platformService";
 import { confirmAction } from "../../utils/confirmAction";
 import { StatusBadge, formatDate } from "./PlatformOverview";
+import TableFilters, { matchesValue, optionsFrom } from "../common/TableFilters";
 
 // DataTables requires registering its engine at module scope.
 // eslint-disable-next-line react-hooks/rules-of-hooks
@@ -119,8 +120,35 @@ function OrganizationActions({ organization, plans, onChanged, onError }) {
 }
 
 export default function OrganizationsTable({ organizations, plans = [], onChanged, onView, onError }) {
+  const tableRef = useRef(null);
+
+  // Plans come from the companies themselves, so one on a plan that's no
+  // longer offered can still be found.
+  const filters = [
+    {
+      column: "plan",
+      label: "Plan",
+      options: optionsFrom(organizations, (row) => row.plan, {
+        labelFor: (code) => plans.find((option) => option.code === code)?.name ?? `${code} (not offered)`,
+      }),
+      match: (row, value) => matchesValue(row.plan, value),
+    },
+    {
+      column: "status",
+      label: "Status",
+      options: [
+        { value: "active", label: "Active" },
+        { value: "suspended", label: "Suspended" },
+      ],
+      match: (row, value) => row.status === value,
+    },
+  ];
+
   return (
+    <>
+    <TableFilters tableRef={tableRef} filters={filters} />
     <DataTable
+      ref={tableRef}
       data={organizations}
       className="display nowrap w-full"
       options={{
@@ -152,8 +180,9 @@ export default function OrganizationsTable({ organizations, plans = [], onChange
             ? plans.find((option) => option.code === plan)?.name ?? plan ?? "—"
             : plan
         }
+        options={{ name: "plan" }}
       />
-      <Column title="Status" data="status" orderable={false} searchable={false}>
+      <Column title="Status" data="status" orderable={false} searchable={false} options={{ name: "status" }}>
         {(status) => <StatusBadge status={status} />}
       </Column>
       <Column title="Users" data="user_count" />
@@ -174,5 +203,6 @@ export default function OrganizationsTable({ organizations, plans = [], onChange
         )}
       </Column>
     </DataTable>
+    </>
   );
 }

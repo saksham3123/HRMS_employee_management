@@ -13,6 +13,10 @@ export const TENANT_MODELS = new Set([
   "attendance",
   "employee_reporting",
   "calendar_events",
+  // Email links look tokens up with the base client (the company isn't known
+  // until the token is found); listed so any req.db use stays scoped.
+  "leave_action_tokens",
+  "plan_upgrade_requests",
 ]);
 
 // Operations whose `where` gets the company filter.

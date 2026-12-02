@@ -14,6 +14,7 @@ import {
     updatePlan,
     updatePlanStatus,
 } from "../controllers/plan.controller.js";
+import { decideUpgradeRequest, listUpgradeRequests } from "../controllers/planUpgrade.controller.js";
 import platformAuth from "../middleware/platformAuth.middleware.js";
 
 const router = express.Router();
@@ -40,5 +41,9 @@ router.get("/plans", listPlans);
 router.post("/plans", createPlan);
 router.put("/plans/:id", updatePlan);
 router.patch("/plans/:id/status", updatePlanStatus);
+
+// Plan change requests sent by company admins
+router.get("/upgrade-requests", listUpgradeRequests);
+router.patch("/upgrade-requests/:id", decideUpgradeRequest);
 
 export default router;

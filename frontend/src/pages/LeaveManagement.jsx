@@ -4,6 +4,7 @@ import { usePermissions } from "../hooks/usePermissions";
 import { apiRequest } from "../services/api";
 import { confirmAction } from "../utils/confirmAction";
 import Modal from "../components/common/Modal";
+import { FilterBar, optionsFrom } from "../components/common/TableFilters";
 
 const toList = (data) =>
   Array.isArray(data) ? data : data.requests ?? data.leaveRequests ?? [];
@@ -34,6 +35,34 @@ const statusClass = (status) => {
   }
 };
 
+const LEAVE_STATUSES = ["pending", "approved", "rejected", "cancelled"].map((value) => ({
+  value,
+  label: value.charAt(0).toUpperCase() + value.slice(1),
+}));
+
+// "2026-12-03T00:00:00.000Z" -> "2026-12-03", comparable with <input type="date">.
+const dayOf = (value) => (value ? String(value).slice(0, 10) : "");
+
+// Filters for a leave list: status (left out where the list already shows
+// only pending ones), leave type from the requests themselves, and a date
+// range that keeps any leave overlapping it.
+const leaveFilterFields = (requests, { withStatus = true } = {}) => [
+  ...(withStatus ? [{ key: "status", label: "Status", options: LEAVE_STATUSES }] : []),
+  { key: "leaveType", label: "Leave type", options: optionsFrom(requests, (request) => request.leave_type) },
+  { key: "dates", label: "Dates", type: "dateRange" },
+];
+
+const applyLeaveFilters = (requests, { status = "", leaveType = "", dates = {} }) =>
+  requests.filter((request) => {
+    if (status && request.status?.toLowerCase() !== status) return false;
+    if (leaveType && request.leave_type !== leaveType) return false;
+    const start = dayOf(request.start_date ?? request.startDate);
+    const end = dayOf(request.end_date ?? request.endDate);
+    if (dates.from && end < dates.from) return false;
+    if (dates.to && start > dates.to) return false;
+    return true;
+  });
+
 // Leave for everyone in one page:
 // - leave.manage (HR, admin) reviews every request in the organization;
 // - leave.approve.team (managers) reviews requests from direct reports;
@@ -56,6 +85,9 @@ export default function LeaveManagement() {
   const [reviewingId, setReviewingId] = useState(null);
   const [reviewRemarks, setReviewRemarks] = useState({});
   const [reviewFilter, setReviewFilter] = useState("pending");
+  // Filter bars above the two lists: { status, leaveType, dates: { from, to } }
+  const [reviewFilters, setReviewFilters] = useState({});
+  const [myFilters, setMyFilters] = useState({});
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const [leaveTypesError, setLeaveTypesError] = useState("");
@@ -247,10 +279,16 @@ export default function LeaveManagement() {
 
   // Requests still waiting on this reviewer's own decision.
   const pendingCount = reviewRequests.filter((request) => request.my_step).length;
-  const shownReviewRequests =
+  // The Pending/All switch comes first; the status filter only applies to All.
+  const reviewBase =
     reviewFilter === "pending"
       ? reviewRequests.filter(isPending)
       : reviewRequests;
+  const shownReviewRequests = applyLeaveFilters(
+    reviewBase,
+    reviewFilter === "pending" ? { ...reviewFilters, status: "" } : reviewFilters
+  );
+  const shownMyRequests = applyLeaveFilters(myRequests, myFilters);
 
   return (
     <>
@@ -300,11 +338,23 @@ export default function LeaveManagement() {
               </div>
             </div>
 
+            {!loading && reviewBase.length > 0 && (
+              <FilterBar
+                label="Filter requests to review"
+                fields={leaveFilterFields(reviewRequests, { withStatus: reviewFilter === "all" })}
+                values={reviewFilters}
+                onChange={(key, value) => setReviewFilters((current) => ({ ...current, [key]: value }))}
+                onClear={() => setReviewFilters({})}
+              />
+            )}
+
             {loading ? (
               <p className="py-8 text-center text-slate-500">Loading requests…</p>
             ) : shownReviewRequests.length === 0 ? (
               <p className="py-8 text-center text-slate-500">
-                {reviewFilter === "pending"
+                {reviewBase.length > 0
+                  ? "No requests match these filters."
+                  : reviewFilter === "pending"
                   ? "No pending requests."
                   : canReviewAll
                     ? "No one in your organization has requested leave yet."
@@ -526,15 +576,29 @@ export default function LeaveManagement() {
             </button>
           </div>
 
+          {!loading && myRequests.length > 0 && (
+            <FilterBar
+              label="Filter your requests"
+              fields={leaveFilterFields(myRequests)}
+              values={myFilters}
+              onChange={(key, value) => setMyFilters((current) => ({ ...current, [key]: value }))}
+              onClear={() => setMyFilters({})}
+            />
+          )}
+
           {loading ? (
             <p className="py-8 text-center text-slate-500">Loading requests…</p>
           ) : myRequests.length === 0 ? (
             <p className="py-8 text-center text-slate-500">
               You haven't requested any leave yet.
             </p>
+          ) : shownMyRequests.length === 0 ? (
+            <p className="py-8 text-center text-slate-500">
+              No requests match these filters.
+            </p>
           ) : (
             <div className="space-y-4">
-              {myRequests.map((request) => (
+              {shownMyRequests.map((request) => (
                 <LeaveRequestCard key={request.id} request={request} />
               ))}
             </div>

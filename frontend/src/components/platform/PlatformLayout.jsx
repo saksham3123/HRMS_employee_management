@@ -13,6 +13,7 @@ export const platformNavigation = [
   { key: "overview", label: "Overview", icon: "bi-grid-1x2", path: "/platform" },
   { key: "companies", label: "Companies", icon: "bi-buildings", path: "/platform/companies" },
   { key: "plans", label: "Plans", icon: "bi-tags", path: "/platform/plans" },
+  { key: "requests", label: "Upgrade requests", icon: "bi-arrow-up-circle", path: "/platform/requests" },
 ];
 
 // Same look as the company DashboardLayout, with platform navigation.
