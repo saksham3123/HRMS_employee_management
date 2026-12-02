@@ -1,5 +1,11 @@
 import { userHasPermission } from "../middleware/permission.middleware.js";
 import { notifyLeaveDecided, notifyLeaveRequested } from "../helpers/notify.helper.js";
+import {
+    departmentManagerSelect,
+    managedBy,
+    managerOf,
+    overallStatus,
+} from "../helpers/departmentManager.helper.js";
 
 // All queries go through req.db, the client scoped to the user's organization
 // (config/tenant.js), so one company never sees another company's leave.
@@ -51,21 +57,8 @@ const flattenLeaveRequest = ({ leave_types, users, hr_reviewer, manager_reviewer
     manager_reviewed_by_name: manager_reviewer?.name ?? null,
 });
 
-// Overall status from the two decisions: one rejection rejects; it's
-// approved only when neither step is still waiting.
-const DONE = ["approved", "not_required"];
-const overallStatus = (hrStatus, managerStatus) => {
-    if (hrStatus === "rejected" || managerStatus === "rejected") return "rejected";
-    if (DONE.includes(hrStatus) && DONE.includes(managerStatus)) return "approved";
-    return "pending";
-};
-
-// Employees who currently report to this manager.
-const directReportsOf = (managerUserId) => ({
-    reporting_lines: {
-        some: { effective_to: null, manager: { user_id: managerUserId } },
-    },
-});
+// The manager decision comes from the employee's department manager, and the
+// overall status from both decisions (helpers/departmentManager.helper.js).
 
 // Reviewer list shape: the request plus who asked for it.
 const reviewListSelect = {
@@ -186,15 +179,16 @@ export const createLeaveRequest = async (req, res) => {
             });
         }
 
-        // The manager step only applies when the employee has a manager.
-        const reportingLine = await req.db.employee_reporting.findFirst({
-            where: { employee_id: employeeId, effective_to: null },
-            select: { id: true },
+        // The manager step only applies when their department has a manager
+        // who isn't them: a manager's own leave is decided by HR alone.
+        const applicant = await req.db.employees.findUnique({
+            where: { id: employeeId },
+            select: departmentManagerSelect,
         });
 
         const leaveRequest = await req.db.leave_requests.create({
             data: {
-                manager_status: reportingLine ? "pending" : "not_required",
+                manager_status: managerOf(applicant) ? "pending" : "not_required",
                 employee_id: employeeId,
                 leave_type_id: leaveTypeId,
                 start_date: start,
@@ -271,14 +265,14 @@ export const getAllLeaveRequests = async (req, res) => {
     }
 };
 
-// Leave requests from the logged-in manager's direct reports.
+// Leave requests from people in the departments the logged-in manager manages.
 export const getTeamLeaveRequests = async (req, res) => {
     try {
         const requests = await req.db.leave_requests.findMany({
             where: {
                 employees: {
                     users: { isNot: null },
-                    ...directReportsOf(req.user.userId),
+                    ...managedBy(req.user.userId),
                 },
             },
             select: reviewListSelect,
@@ -303,7 +297,7 @@ export const getTeamLeaveRequests = async (req, res) => {
 
 // Review a request. Two people decide each request:
 //   - HR (anyone with leave.manage, which includes admins), and
-//   - the employee's current reporting manager (leave.approve.team).
+//   - their department's manager (leave.approve.team), if it has one.
 // It's approved only when both approve (or HR approves and the employee had
 // no manager); a rejection from either rejects it. HR/admin can also cancel
 // a pending or approved request. Nobody reviews their own request, and one
@@ -391,18 +385,13 @@ export const decideLeaveRequest = async (
             };
         }
 
-        const isReportingManager =
-            canApproveTeam &&
-            Boolean(
-                await tx.employee_reporting.findFirst({
-                    where: {
-                        employee_id: request.employee_id,
-                        effective_to: null,
-                        manager: { user_id: reviewerId },
-                    },
-                    select: { id: true },
-                })
-            );
+        // Their department's manager right now (not whoever it was when they
+        // applied): a new manager can decide requests already waiting.
+        const applicant = await tx.employees.findUnique({
+            where: { id: request.employee_id },
+            select: departmentManagerSelect,
+        });
+        const isReportingManager = canApproveTeam && managerOf(applicant)?.id === reviewerId;
 
         let step = null;
         if (
@@ -428,7 +417,7 @@ export const decideLeaveRequest = async (
                 body: {
                     message: involved
                         ? "There's no decision left for you to give on this request"
-                        : "You can only review leave requests from your direct reports",
+                        : "You can only review leave requests from people in the departments you manage",
                 },
             };
         }

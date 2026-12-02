@@ -74,7 +74,7 @@ export default function ManagerTeam() {
                     colSpan={5}
                     className="px-4 py-10 text-center text-slate-500"
                   >
-                    No direct reports are assigned to you yet.
+                    You don't manage a department yet, or your departments have nobody else in them. Departments and their managers are set on the Departments page.
                   </td>
                 </tr>
               ) : (

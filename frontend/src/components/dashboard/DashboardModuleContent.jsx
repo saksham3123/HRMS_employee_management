@@ -11,7 +11,6 @@ import AttendanceTable from "../attendance/AttendanceTable";
 import LeaveManagement from "../../pages/LeaveManagement";
 import Departments from "../admin/departments/Departments";
 import Designations from "../admin/designations/Designations";
-import ManagerAssignment from "../admin/managers/ManagerAssignment";
 import ManagerTeam from "./ManagerTeam";
 import { exportEmployeesExcel } from "../../services/adminService";
 import ImportEmployees from "../admin/ImportEmployees";
@@ -165,18 +164,6 @@ export default function DashboardModuleContent({
         canCreate={canManageDesignations}
         canEdit={canManageDesignations}
         canDelete={canManageDesignations}
-      />
-    );
-  }
-
-  if (activeModule === "managers") {
-    const canManageManagers = hasPermission("employees.update");
-    return (
-      <ManagerAssignment
-        canView
-        canCreate={canManageManagers}
-        canEdit={canManageManagers}
-        canDelete={canManageManagers}
       />
     );
   }

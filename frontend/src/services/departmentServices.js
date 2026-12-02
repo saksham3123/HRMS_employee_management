@@ -3,6 +3,9 @@ import { apiRequest } from "./api";
 const departmentService = {
   getAll: () => apiRequest("/departments"),
 
+  // People who can be a department's manager (active, Manager role).
+  getManagerOptions: () => apiRequest("/departments/manager-options"),
+
   create: (departmentData) =>
     apiRequest("/departments", {
       method: "POST",

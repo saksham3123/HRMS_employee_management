@@ -322,7 +322,7 @@ function TeamToday({ team, onLeave }) {
   return (
     <>
       <p className="dashq-overview-lead">
-        <strong>{plural(team.length, "direct report", "direct reports")}</strong>
+        <strong>{plural(team.length, "person in your departments", "people in your departments")}</strong>
         {onLeave.length === 0
           ? ", none on leave today"
           : `, ${onLeave.length} on leave today`}

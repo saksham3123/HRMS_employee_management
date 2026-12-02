@@ -1,6 +1,7 @@
 import { apiRequest } from "./api";
 
-// Approve/Reject links from leave emails (no login: the link is the proof).
+// Approve/Reject links from leave emails. Needs the signed-in user to be the
+// person the link was emailed to (the backend checks).
 // The token goes in the body, not the URL, so it stays out of server logs.
 
 // The request the link is for, and whether this person can still decide.

@@ -1,12 +1,15 @@
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useState } from "react";
 import { useAuth } from "../../context/AuthContext";
-import { companyPath } from "../../utils/companyPath";
+import { companyPath, safeReturnPath } from "../../utils/companyPath";
 
 // `slug` is set on a company's own login page (/acme/login).
+// ?next=/acme/... brings them back there after signing in (e.g. a leave
+// email link); anything outside their own company is ignored.
 export default function LoginForm({ slug }) {
     const { login } = useAuth();
     const navigate = useNavigate();
+    const [searchParams] = useSearchParams();
 
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
@@ -23,7 +26,10 @@ export default function LoginForm({ slug }) {
 
             const loggedInUser = await login(email, password, slug);
 
-            navigate(companyPath(loggedInUser), { replace: true });
+            navigate(
+                safeReturnPath(searchParams.get("next"), loggedInUser) ?? companyPath(loggedInUser),
+                { replace: true }
+            );
 
 
         } catch (err) {

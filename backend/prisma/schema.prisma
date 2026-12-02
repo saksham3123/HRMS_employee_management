@@ -32,12 +32,19 @@ model departments {
   name        String      @db.VarChar(120)
   description String?
   created_at  DateTime    @default(now()) @db.Timestamptz(6)
-  employees   employees[]
+  employees   employees[] @relation("department_members")
   organization_id Int
   organization    organizations @relation(fields: [organization_id], references: [id])
+  // The department's manager: every member's manager for leave approval and
+  // "My Team" (replaces employee_reporting, which is kept for history).
+  // Can be set when the department is created and changed any time. NULL =
+  // no manager, so HR alone decides leave.
+  manager_employee_id Int?
+  manager             employees? @relation("department_manager", fields: [manager_employee_id], references: [id], onDelete: SetNull, onUpdate: NoAction)
 
   @@unique([organization_id, name])
   @@index([organization_id])
+  @@index([manager_employee_id])
 }
 
 model designations {
@@ -85,7 +92,9 @@ model employees {
   attendance                                                           attendance[]
   reporting_lines  employee_reporting[] @relation("employee_reporting_employee_idToemployees")
   direct_reports   employee_reporting[] @relation("employee_reporting_manager_employee_idToemployees")
-  departments                                                          departments?         @relation(fields: [department_id], references: [id], onUpdate: NoAction)
+  departments                                                          departments?         @relation("department_members", fields: [department_id], references: [id], onUpdate: NoAction)
+  // Departments this employee manages (departments.manager_employee_id).
+  managed_departments departments[] @relation("department_manager")
   designations                                                         designations?        @relation(fields: [designation_id], references: [id], onUpdate: NoAction)
   users                                                                users?               @relation(fields: [user_id], references: [id], onUpdate: NoAction)
   leave_requests                                                       leave_requests[]

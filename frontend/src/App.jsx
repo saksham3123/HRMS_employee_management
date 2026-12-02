@@ -72,7 +72,7 @@ export default function App() {
         <Route path="/:slug/login" element={<LoginPage />} />
         <Route path="/:slug/forgot-password" element={<ForgotPasswordPage />} />
         <Route path="/:slug/reset-password" element={<ResetPasswordPage />} />
-        {/* Approve/Reject links from leave emails (no login needed) */}
+        {/* Approve/Reject links from leave emails (asks for sign-in itself) */}
         <Route path="/:slug/leave-action" element={<LeaveActionPage />} />
         <Route element={<ProtectedRoute />}>
           <Route path="/:slug/dashboard/:module?" element={<Dashboard />} />

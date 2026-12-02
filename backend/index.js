@@ -43,7 +43,7 @@ app.use("/api/manager", managerRoutes);
 app.use("/api/platform", platformRoutes);
 app.use("/api/public", publicRoutes);
 app.use("/api/calendar", calendarRoutes);
-// Approve/Reject links from leave emails (no login).
+// Approve/Reject links from leave emails (sign-in required, see the route).
 app.use("/api/leave-actions", leaveActionRoutes);
 
 

@@ -1,6 +1,7 @@
 import crypto from "crypto";
 import prisma from "../config/prisma.js";
 import { withMailer } from "../config/mailer.js";
+import { departmentManagerSelect, managerOf } from "./departmentManager.helper.js";
 import {
     leaveDecisionEmail,
     leaveRequestEmail,
@@ -133,12 +134,7 @@ const leaveDetailsSelect = {
     employees: {
         select: {
             users: { select: { id: true, name: true, email: true, is_active: true } },
-            reporting_lines: {
-                where: { effective_to: null },
-                select: {
-                    manager: { select: { users: { select: { id: true, name: true, email: true, is_active: true } } } },
-                },
-            },
+            ...departmentManagerSelect,
         },
     },
 };
@@ -163,8 +159,9 @@ const leaveApprovers = async (organizationId, leave) => {
     const approvers = [];
 
     if (leave.manager_status === "pending") {
-        const manager = leave.employees.reporting_lines[0]?.manager?.users;
-        if (manager?.is_active && manager.id !== applicant.id) {
+        // Their department's manager (helpers/departmentManager.helper.js).
+        const manager = managerOf(leave.employees);
+        if (manager) {
             approvers.push({ ...manager, step: "manager" });
         }
     }

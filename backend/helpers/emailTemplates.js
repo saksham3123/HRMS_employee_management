@@ -133,7 +133,7 @@ export const leaveRequestEmail = ({
         `Or review it on your dashboard: ${dashboardUrl}`,
         "",
         "The leave is approved only when both HR and the manager approve.",
-        `These links are personal to you, work once, and expire on ${expiresOn}. Please don't forward this email.`,
+        `You'll be asked to sign in first. These links are personal to you, work once, and expire on ${expiresOn}.`,
     ].join("\n"),
     html: layout({
         companyName,
@@ -150,7 +150,7 @@ export const leaveRequestEmail = ({
               { url: rejectUrl, label: "Reject", color: "#dc2626" },
           ])}
           <p style="margin:0 0 12px;font-size:13px;color:#64748b;line-height:1.5;">You'll see the details once more and confirm before anything is saved. The leave is approved only when both HR and the manager approve. You can also <a href="${escapeHtml(dashboardUrl)}" style="color:#2563eb;">review it on your dashboard</a>.</p>
-          <p style="margin:0;font-size:13px;color:#64748b;line-height:1.5;">These links are personal to you, work once, and expire on ${escapeHtml(expiresOn)}. Please don't forward this email.</p>`,
+          <p style="margin:0;font-size:13px;color:#64748b;line-height:1.5;">You'll be asked to sign in first. These links are personal to you, work once, and expire on ${escapeHtml(expiresOn)}.</p>`,
     }),
 });
 

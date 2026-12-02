@@ -3,20 +3,26 @@ import { forOrganization } from "../config/tenant.js";
 import { decideLeaveRequest } from "./leave.controller.js";
 import { describeLeaveDates, hashLeaveToken, notifyLeaveDecided } from "../helpers/notify.helper.js";
 
-// The Approve/Reject links in leave request emails (no login: the link
-// itself is the proof). Opening a link only SHOWS the request (POST /view);
-// nothing is decided until the person presses Confirm on that page
-// (POST /decide). Email security scanners open links on their own, so a link
-// that decided on opening would approve leave by itself.
+// The Approve/Reject links in leave request emails. Two things are needed:
+// the personal link AND being signed in as the person it was emailed to
+// (auth middleware on the routes). So a forwarded or leaked email is no use
+// without that person's password, and a password is no use without the link.
+// Opening a link only SHOWS the request (POST /view); nothing is decided
+// until the person presses Confirm on that page (POST /decide). Email
+// security scanners open links on their own, so a link that decided on
+// opening would approve leave by itself.
 // Tokens travel in the request body, not the URL, so they don't end up in
 // server logs.
 
 const LINK_PROBLEM = "This link doesn't work any more. Open the request from your dashboard instead.";
+// Doesn't say who the link is for: whoever is signed in may not be allowed to know.
+const WRONG_PERSON = "This link was sent to someone else. Sign in with the account it was emailed to.";
 
-// Finds the link and checks it's still usable. Returns { link } or { problem }.
-const findLink = async (token) => {
+// Finds the link and checks it's still usable and belongs to the signed-in
+// user. Returns { link } or { problem, code }.
+const findLink = async (token, userId) => {
     if (typeof token !== "string" || token.length < 20 || token.length > 200) {
-        return { problem: LINK_PROBLEM };
+        return { problem: LINK_PROBLEM, code: 404 };
     }
 
     const link = await prisma.leave_action_tokens.findUnique({
@@ -41,7 +47,11 @@ const findLink = async (token) => {
         link.user.organization_id !== link.organization_id ||
         link.organization.status !== "active"
     ) {
-        return { problem: LINK_PROBLEM };
+        return { problem: LINK_PROBLEM, code: 404 };
+    }
+
+    if (link.user_id !== userId) {
+        return { problem: WRONG_PERSON, code: 403 };
     }
 
     return { link };
@@ -106,8 +116,8 @@ const describeRequest = async (link) => {
 // POST /api/leave-actions/view  { token }
 export const viewLeaveAction = async (req, res) => {
     try {
-        const { link, problem } = await findLink(req.body?.token);
-        if (problem) return res.status(404).json({ message: problem });
+        const { link, problem, code } = await findLink(req.body?.token, req.user.userId);
+        if (problem) return res.status(code).json({ message: problem });
 
         const details = await describeRequest(link);
         if (!details) return res.status(404).json({ message: LINK_PROBLEM });
@@ -131,8 +141,8 @@ export const decideLeaveAction = async (req, res) => {
             return res.status(400).json({ message: "Comment must be at most 1000 characters" });
         }
 
-        const { link, problem } = await findLink(req.body?.token);
-        if (problem) return res.status(404).json({ message: problem });
+        const { link, problem, code: problemCode } = await findLink(req.body?.token, req.user.userId);
+        if (problem) return res.status(problemCode).json({ message: problem });
 
         // Claim the link first, so clicking Confirm twice can't decide twice.
         const claimed = await prisma.leave_action_tokens.updateMany({

@@ -3,10 +3,14 @@ import { useState } from "react";
 const initialForm = {
     name: "",
     description: "",
+    managerId: "",
 }
 
+// managers: [{ employee_id, name, email, department_name }] who can be picked.
+// The manager is optional and can be set when creating or any time later.
 function DepartmentForm({
   department = null,
+  managers = [],
   onSubmit,
   onCancel,
   loading = false,
@@ -15,7 +19,16 @@ function DepartmentForm({
   const [formData, setFormData] = useState({
     name: department?.name ?? initialForm.name,
     description: department?.description ?? initialForm.description,
+    managerId: department?.manager?.employee_id ? String(department.manager.employee_id) : initialForm.managerId,
   });
+
+  // The current manager may no longer be pickable (deactivated or role
+  // changed): still show them so the form doesn't silently change it.
+  const currentManager = department?.manager;
+  const managerOptions =
+    currentManager && !managers.some((manager) => manager.employee_id === currentManager.employee_id)
+      ? [{ ...currentManager, unavailable: true }, ...managers]
+      : managers;
 
   const handleChange = (event) =>{
     const {name , value} = event.target;
@@ -34,6 +47,7 @@ function DepartmentForm({
     onSubmit({
       name: formData.name.trim(),
       description: formData.description.trim(),
+      manager_employee_id: formData.managerId ? Number(formData.managerId) : null,
     })
   }
 
@@ -58,6 +72,29 @@ function DepartmentForm({
         </label>
 
         <textarea id="department-description" name="description" value={formData.description} onChange={handleChange} rows={3} placeholder="Department responsibilities" className="w-full rounded-lg border px-3 py-2"></textarea>
+      </div>
+
+      <div>
+        <label htmlFor="department-manager" className="mb-1 block text-sm font-medium">
+          Manager <span className="font-normal text-slate-500">(optional)</span>
+        </label>
+
+        <select id="department-manager" name="managerId" value={formData.managerId} onChange={handleChange} className="w-full rounded-lg border px-3 py-2">
+          <option value="">No manager</option>
+          {managerOptions.map((manager) => (
+            <option key={manager.employee_id} value={manager.employee_id} disabled={manager.unavailable}>
+              {manager.name}
+              {manager.unavailable
+                ? " (can't manage any more)"
+                : manager.department_name ? ` · ${manager.department_name}` : ""}
+            </option>
+          ))}
+        </select>
+        <p className="mt-1 text-xs text-slate-500">
+          {managers.length === 0
+            ? "Nobody has the Manager role yet. Give someone that role on the Employees page, then pick them here."
+            : "Approves leave for everyone in this department and sees them under My Team. Without a manager, HR alone approves. You can change this later."}
+        </p>
       </div>
 
     <div className="flex gap-3">

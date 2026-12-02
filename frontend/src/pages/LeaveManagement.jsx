@@ -65,7 +65,7 @@ const applyLeaveFilters = (requests, { status = "", leaveType = "", dates = {} }
 
 // Leave for everyone in one page:
 // - leave.manage (HR, admin) reviews every request in the organization;
-// - leave.approve.team (managers) reviews requests from direct reports;
+// - leave.approve.team (managers) reviews requests from the departments they manage;
 // - leave.apply (everyone but admins) applies and tracks their own requests.
 // The backend enforces the same rules (controllers/leave.controller.js).
 export default function LeaveManagement() {
@@ -358,7 +358,7 @@ export default function LeaveManagement() {
                   ? "No pending requests."
                   : canReviewAll
                     ? "No one in your organization has requested leave yet."
-                    : "None of your direct reports have requested leave yet."}
+                    : "Nobody in the departments you manage has requested leave yet."}
               </p>
             ) : (
               <div className="space-y-4">
@@ -668,7 +668,7 @@ function LeaveRequestCard({ request, showEmployee = false, children }) {
 const formatShortDate = (value) =>
   new Date(value).toLocaleDateString("en-IN", { day: "2-digit", month: "short" });
 
-// The two decisions behind a request: HR and the reporting manager.
+// The two decisions behind a request: HR and the department's manager.
 function ApprovalSteps({ request }) {
   // Requests from before two-step approval have no step fields.
   if (!request.hr_status) return null;
@@ -680,7 +680,7 @@ function ApprovalSteps({ request }) {
   ];
 
   const describe = (step) => {
-    if (step.status === "not_required") return step.label === "Manager" ? "Not needed (no reporting manager)" : "Not needed";
+    if (step.status === "not_required") return step.label === "Manager" ? "Not needed (no department manager)" : "Not needed";
     if (step.status === "pending") return closed ? "Not needed" : "Waiting";
     const verb = step.status === "approved" ? "Approved" : "Rejected";
     return `${verb}${step.by ? ` by ${step.by}` : ""}${step.at ? `, ${formatShortDate(step.at)}` : ""}`;

@@ -20,7 +20,7 @@ export const dashboardModules = [
   {
     key: "team",
     title: "My Team",
-    description: "Your direct reports, their departments and designations.",
+    description: "Everyone in the departments you manage.",
     icon: "bi-people",
     canAccess: (user, has) => user?.role === "manager" && has("employees.view"),
   },
@@ -34,7 +34,7 @@ export const dashboardModules = [
   {
     key: "departments",
     title: "Departments",
-    description: "Departments and how many people are in each.",
+    description: "Departments, their managers and how many people are in each.",
     icon: "bi-diagram-3",
     canAccess: (_user, has) => has("departments.manage"),
   },
@@ -44,13 +44,6 @@ export const dashboardModules = [
     description: "Job titles and who holds them.",
     icon: "bi-person-badge",
     canAccess: (_user, has) => has("designations.manage"),
-  },
-  {
-    key: "managers",
-    title: "Reporting Managers",
-    description: "Who reports to whom.",
-    icon: "bi-diagram-2",
-    canAccess: (_user, has) => has("users.view") && has("employees.view"),
   },
   {
     key: "leaves",

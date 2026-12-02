@@ -16,6 +16,7 @@ function DepartmentTable({
             <th className="px-4 py-3 font-semibold">ID</th>
             <th className="px-4 py-3 font-semibold">Department</th>
             <th className="px-4 py-3 font-semibold">Description</th>
+            <th className="px-4 py-3 font-semibold">Manager</th>
             <th className="px-4 py-3 font-semibold">Employees</th>
             {hasActions && <th className="px-4 py-3 font-semibold">Actions</th>}
           </tr>
@@ -24,7 +25,7 @@ function DepartmentTable({
           {loading ? (
             <tr>
               <td
-                colSpan={hasActions ? 5 : 4}
+                colSpan={hasActions ? 6 : 5}
                 className="px-4 py-8 text-center text-slate-500"
               >
                 Loading departments...
@@ -33,7 +34,7 @@ function DepartmentTable({
           ) : departments.length === 0 ? (
             <tr>
               <td
-                colSpan={hasActions ? 5 : 4}
+                colSpan={hasActions ? 6 : 5}
                 className="px-4 py-8 text-center text-slate-500"
               >
                 No departments found.
@@ -48,6 +49,9 @@ function DepartmentTable({
                 </td>
                 <td className="px-4 py-3 text-slate-600">
                   {department.description || "—"}
+                </td>
+                <td className="px-4 py-3 text-slate-700">
+                  {department.manager?.name ?? <span className="text-slate-400">No manager</span>}
                 </td>
                 <td className="px-4 py-3">{department.employee_count ?? 0}</td>
                 {hasActions && (

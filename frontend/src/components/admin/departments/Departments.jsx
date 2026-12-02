@@ -21,6 +21,8 @@ function Departments({
 }) {
   const [departments, setDepartments] = useState([]);
   const [selectedDepartment, setSelectedDepartment] = useState(null);
+  // People who can be picked as a department's manager.
+  const [managers, setManagers] = useState([]);
 
   const [showForm, setShowForm] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -58,19 +60,23 @@ function Departments({
     };
   }, [canView]);
 
-  const handleCreate = () => {
-    setSelectedDepartment(null);
-    setShowForm(true);
+  // Loaded each time the form opens, so a role changed meanwhile is reflected.
+  const openForm = async (department) => {
+    setSelectedDepartment(department);
     setError("");
     setSuccess("");
+    try {
+      setManagers((await departmentService.getManagerOptions()).managers ?? []);
+    } catch (err) {
+      setManagers([]);
+      setError(err.message || "Couldn't load the list of managers.");
+    }
+    setShowForm(true);
   };
 
-  const handleEdit = (department) => {
-    setSelectedDepartment(department);
-    setShowForm(true);
-    setError("");
-    setSuccess("");
-  };
+  const handleCreate = () => openForm(null);
+
+  const handleEdit = (department) => openForm(department);
 
   const handleSubmit = async (formData) => {
     try {
@@ -168,7 +174,7 @@ function Departments({
       <Modal
         open={showForm}
         title={selectedDepartment ? "Edit department" : "Add department"}
-        description="Departments group people for reporting and headcount."
+        description="Departments group people, and the department's manager approves their leave."
         onClose={() => setShowForm(false)}
         busy={saving}
       >
@@ -180,6 +186,7 @@ function Departments({
         <DepartmentForm
           key={selectedDepartment?.id ?? "new"}
           department={selectedDepartment}
+          managers={managers}
           onSubmit={handleSubmit}
           onCancel={() => setShowForm(false)}
           loading={saving}

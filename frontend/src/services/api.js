@@ -1,3 +1,5 @@
+import { loginPathWithReturn } from "../utils/companyPath";
+
 const API_BASE_URL = "http://localhost:3000/api";
 
 export const apiRequest = async (endpoint, options = {}) => {
@@ -43,7 +45,10 @@ export const apiRequest = async (endpoint, options = {}) => {
 
     localStorage.removeItem("token");
     localStorage.removeItem("user");
-    window.location.href = slug ? `/${slug}/login` : "/login";
+    // Come back to this page after signing in again (the login form only
+    // follows it within the company).
+    const here = window.location.pathname + window.location.search;
+    window.location.href = loginPathWithReturn(slug, slug && here.startsWith(`/${slug}/`) ? here : null);
     throw new Error("Your session has expired. Please log in again.");
   }
 

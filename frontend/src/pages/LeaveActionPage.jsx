@@ -1,12 +1,16 @@
 import { useEffect, useState } from "react";
-import { Link, useParams, useSearchParams } from "react-router-dom";
+import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import AuthCard from "../components/auth/AuthCard";
+import { useAuth } from "../context/AuthContext";
 import { decideLeaveAction, viewLeaveAction } from "../services/leaveActionService";
+import { companyPath, loginPathWithReturn } from "../utils/companyPath";
 
 // /<slug>/leave-action?token=...&decision=approved|rejected
-// Opened from the Approve/Reject buttons in a leave request email. Opening
-// the page decides nothing: email scanners open links by themselves, so the
-// decision is only saved when the person presses Confirm here.
+// Opened from the Approve/Reject buttons in a leave request email. The person
+// signs in first (and comes back here); the backend only accepts the link
+// from the account it was emailed to. Opening the page decides nothing:
+// email scanners open links by themselves, so the decision is only saved
+// when the person presses Confirm here.
 
 const STEP_LABEL = { hr: "HR", manager: "Manager" };
 
@@ -37,8 +41,12 @@ function StatusChip({ status }) {
 export default function LeaveActionPage() {
   const { slug } = useParams();
   const [searchParams] = useSearchParams();
+  const { pathname, search } = useLocation();
+  const navigate = useNavigate();
+  const { user, logout } = useAuth();
   const token = searchParams.get("token") ?? "";
-  const loginPath = slug ? `/${slug}/login` : "/login";
+  // Only used once signed in (see the redirect below).
+  const leavePath = user ? companyPath(user, "/dashboard/leaves") : "/login";
 
   // The button they clicked in the email; they can still change their mind.
   const [decision, setDecision] = useState(
@@ -52,7 +60,7 @@ export default function LeaveActionPage() {
   const [result, setResult] = useState(null);
 
   useEffect(() => {
-    if (!token) return undefined;
+    if (!token || !user) return undefined;
     let ignore = false;
 
     viewLeaveAction(token)
@@ -66,7 +74,14 @@ export default function LeaveActionPage() {
     return () => {
       ignore = true;
     };
-  }, [token]);
+  }, [token, user]);
+
+  // Someone else is signed in (or the link went to another account): sign
+  // out and back in as the right person, returning to this link.
+  const handleSwitchAccount = () => {
+    logout();
+    navigate(loginPathWithReturn(slug, pathname + search), { replace: true });
+  };
 
   const handleConfirm = async () => {
     setSaveError("");
@@ -81,6 +96,11 @@ export default function LeaveActionPage() {
     }
   };
 
+  // Not signed in: sign in first, then come straight back here.
+  if (!user) {
+    return <Navigate to={loginPathWithReturn(slug, pathname + search)} replace />;
+  }
+
   // ---- link doesn't work at all ----
   if (loadError) {
     return (
@@ -89,11 +109,18 @@ export default function LeaveActionPage() {
           {loadError}
         </p>
         <Link
-          to={loginPath}
+          to={leavePath}
           className="mt-6 block w-full rounded-lg bg-blue-600 px-4 py-3 text-center font-semibold text-white hover:bg-blue-700"
         >
-          Sign in to review it on your dashboard
+          Review it on your dashboard
         </Link>
+        <button
+          type="button"
+          onClick={handleSwitchAccount}
+          className="mt-3 block w-full rounded-lg border border-slate-300 px-4 py-3 text-center font-semibold text-slate-700 hover:bg-slate-50"
+        >
+          Not {user.name}? Sign in as someone else
+        </button>
       </AuthCard>
     );
   }
@@ -120,7 +147,7 @@ export default function LeaveActionPage() {
             : "The leave is approved once the other approver agrees too."}
         </p>
         <Link
-          to={loginPath}
+          to={leavePath}
           className="mt-6 block w-full rounded-lg border border-slate-300 px-4 py-3 text-center font-semibold text-slate-700 hover:bg-slate-50"
         >
           Go to PeopleDesk
@@ -171,7 +198,7 @@ export default function LeaveActionPage() {
             {details.notice}
           </p>
           <Link
-            to={loginPath}
+            to={leavePath}
             className="mt-6 block w-full rounded-lg border border-slate-300 px-4 py-3 text-center font-semibold text-slate-700 hover:bg-slate-50"
           >
             Go to PeopleDesk

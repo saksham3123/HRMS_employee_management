@@ -6,7 +6,7 @@ import {
 } from "../controllers/user.controller.js";
 import { getAllTodayAttendance, getMonthlyPayrollSummary, getUserMonthlyReport , getMonthlyPayrollByEmployee } from "../controllers/attendance.controller.js"
 import requirePermission from "../middleware/permission.middleware.js"
-import { assignReportingManager, getReportingManager, removeReportingManager, updateReportingManager } from "../controllers/reporting.controller.js";
+import { getReportingManager } from "../controllers/reporting.controller.js";
 import { exportUsers } from "../controllers/exployeeExport.controller.js";
 import { importUsers } from "../controllers/employeeImport.controller.js";
 import { deleteSmtpSettings, getSmtpSettings, saveSmtpSettings, testSmtpSettings } from "../controllers/smtpSettings.controller.js";
@@ -46,30 +46,13 @@ router.get(
 
 
 
-// Reporting manager management — admin / authorized HR
-router.post(
-  "/employees/:employeeId/manager",
-  requirePermission("employees.update"),
-  assignReportingManager
-);
-
-router.put(
-  "/employees/:employeeId/manager",
-  requirePermission("employees.update"),
-  updateReportingManager
-);
-
+// An employee's manager (their department's manager). Managers are set on
+// the department now, so there are no assign/change/remove routes here.
 router.get(
   "/employees/:employeeId/manager",
   requirePermission("employees.view"),
   requirePermission("users.view"),
   getReportingManager
-);
-
-router.delete(
-  "/employees/:employeeId/manager",
-  requirePermission("employees.update"),
-  removeReportingManager
 );
 
 // Bulk create from the Excel import form (the browser sends the mapped rows as JSON).

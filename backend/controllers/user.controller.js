@@ -2,7 +2,13 @@ import bcrypt from "bcrypt"
 import jwt from "jsonwebtoken"
 import prisma from "../config/prisma.js";
 import { getToday } from "../config/time.js";
-import { sendWelcomeEmails } from "../helpers/notify.helper.js";
+import { notifyLeaveDecided, sendWelcomeEmails } from "../helpers/notify.helper.js";
+import {
+    departmentManagerSelect,
+    managerOf,
+    membersOfDepartmentsManagedBy,
+    settleManagerSteps,
+} from "../helpers/departmentManager.helper.js";
 
 export const loginUser = async (req, res) => {
 
@@ -267,17 +273,10 @@ export const getProfile = async (req, res) => {
                         phone: true,
                         joining_date: true,
                         employment_status: true,
-                        departments: { select: { name: true } },
+                        user_id: true,
+                        // Name, plus its manager (who is this employee's manager).
+                        departments: { select: { name: true, ...departmentManagerSelect.departments.select } },
                         designations: { select: { title: true } },
-                        reporting_lines: {
-                            where: { effective_to: null },
-                            take: 1,
-                            select: {
-                                manager: {
-                                    select: { users: { select: { name: true, email: true } } },
-                                },
-                            },
-                        },
                     },
                 },
             },
@@ -292,7 +291,7 @@ export const getProfile = async (req, res) => {
         }
 
         const employee = user.employees;
-        const managerUser = employee?.reporting_lines[0]?.manager?.users ?? null;
+        const managerUser = employee ? managerOf(employee) : null;
 
         // Alphabetically first role (old: ORDER BY r.name LIMIT 1).
         const role =
@@ -532,8 +531,16 @@ export const deleteUser = async (req, res) => {
                 data: { is_active: false, updated_at: new Date() },
             });
 
+            // A deactivated manager can't decide: their departments' pending
+            // requests stop waiting for a manager decision.
+            const employee = await tx.employees.findUnique({ where: { user_id: userId }, select: { id: true } });
+            const settled = employee
+                ? await settleManagerSteps(tx, await membersOfDepartmentsManagedBy(tx, employee.id))
+                : [];
+
             return {
                 status: 200,
+                settled,
                 body: {
                     message: "User deactivated successfully",
                     user: {
@@ -545,6 +552,8 @@ export const deleteUser = async (req, res) => {
                 },
             };
         });
+
+        result.settled?.forEach((requestId) => notifyLeaveDecided(req.user.organizationId, requestId));
 
         return res.status(result.status).json(result.body);
     } catch (error) {
@@ -742,14 +751,28 @@ export const updateEmployee = async (req, res) => {
                 });
             }
 
+            // Moving department changes who their manager is; a role change can
+            // stop them being a manager of their departments. Pending requests
+            // left with nobody to give the manager decision stop waiting for it.
+            let settled = [];
+            if (department_id !== undefined || role !== undefined) {
+                const affected = [id];
+                if (role !== undefined) affected.push(...(await membersOfDepartmentsManagedBy(tx, id)));
+                settled = await settleManagerSteps(tx, affected);
+            }
+
             return {
                 status: 200,
+                settled,
                 body: {
                     message: "Employee updated successfully",
                     employee: updatedEmployee,
                 },
             };
         });
+
+        // Requests that just became final: tell those employees.
+        result.settled?.forEach((requestId) => notifyLeaveDecided(req.user.organizationId, requestId));
 
         return res.status(result.status).json(result.body);
     } catch (error) {

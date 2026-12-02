@@ -136,7 +136,7 @@ export default function EmployeeProfile() {
                   <strong>{profile.designation_title || "Not assigned"}</strong>
                 </div>
                 <div className="dashq-profile-field">
-                  <span>Reporting manager</span>
+                  <span>Manager</span>
                   <strong>
                     {profile.reporting_manager_name || "Not assigned"}
                   </strong>
