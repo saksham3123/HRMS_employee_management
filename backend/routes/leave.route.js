@@ -20,9 +20,9 @@ router.get("/types", getLeaveTypes)
 router.post("/", notAdminMiddleware, requirePermission("leave.apply"), createLeaveRequest)
 router.get("/mine", getMyLeaveRequests)
 router.get("/team", requirePermission("leave.approve.team"), getTeamLeaveRequests)
-router.get("/", hrOrAdminMiddleware, requirePermission("leave.manage"), getAllLeaveRequests)
-// Who may review which request is decided in the controller
-// (leave.manage: any request; leave.approve.team: direct reports only).
+router.get("/", hrOrAdminMiddleware, requirePermission("leave.view.all"), getAllLeaveRequests)
+// Review access is checked in the controller: HR may decide the HR step,
+// managers may decide for their departments, and admins are view-only.
 router.patch("/:id/review", reviewLeaveRequest)
 
 export default router;

@@ -1,4 +1,4 @@
-import { userHasPermission } from "../middleware/permission.middleware.js";
+import { userHasPermission, userHasRole } from "../middleware/permission.middleware.js";
 import { notifyLeaveDecided, notifyLeaveRequested } from "../helpers/notify.helper.js";
 import {
     departmentManagerSelect,
@@ -249,8 +249,10 @@ export const getAllLeaveRequests = async (req, res) => {
             orderBy: { created_at: "desc" },
         });
 
+        const isAdmin = await userHasRole(req.user.userId, "admin");
+        const canReviewAll = !isAdmin && await userHasPermission(req.user.userId, "leave.manage");
         const leaveRequests = requests
-            .map(flattenReviewListRequest(req.user.userId, "hr_status", "hr"))
+            .map(flattenReviewListRequest(req.user.userId, "hr_status", canReviewAll ? "hr" : null))
             .sort(pendingFirst);
 
         return res.status(200).json({
@@ -296,7 +298,7 @@ export const getTeamLeaveRequests = async (req, res) => {
 };
 
 // Review a request. Two people decide each request:
-//   - HR (anyone with leave.manage, which includes admins), and
+//   - HR (leave.manage), and
 //   - their department's manager (leave.approve.team), if it has one.
 // It's approved only when both approve (or HR approves and the employee had
 // no manager); a rejection from either rejects it. HR/admin can also cancel
@@ -320,6 +322,13 @@ export const decideLeaveRequest = async (
 ) => {
     const canManageAll = await userHasPermission(reviewerId, "leave.manage");
     const canApproveTeam = await userHasPermission(reviewerId, "leave.approve.team");
+    const isAdmin = await userHasRole(reviewerId, "admin");
+
+    // Admins may inspect leave requests but never decide or cancel them,
+    // even if an old permission grant or another role would otherwise allow it.
+    if (isAdmin) {
+        return { code: 403, body: { message: "Administrators can view leave requests but cannot take action on them" } };
+    }
 
     return db.$transaction(async (tx) => {
         // Lock the request so two reviewers can't both read "pending" and

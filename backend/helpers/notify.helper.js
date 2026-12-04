@@ -153,7 +153,7 @@ const usersWithRole = (organizationId, roleName, exceptUserId) =>
     });
 
 // Who decides what: the employee's manager (manager decision) and every HR
-// person (HR decision; the admins if the company has no HR user).
+// person (HR decision). Admins can view leave but cannot decide it.
 const leaveApprovers = async (organizationId, leave) => {
     const applicant = leave.employees.users;
     const approvers = [];
@@ -167,8 +167,7 @@ const leaveApprovers = async (organizationId, leave) => {
     }
 
     if (leave.hr_status === "pending") {
-        let hrPeople = await usersWithRole(organizationId, "hr", applicant.id);
-        if (hrPeople.length === 0) hrPeople = await usersWithRole(organizationId, "admin", applicant.id);
+        const hrPeople = await usersWithRole(organizationId, "hr", applicant.id);
         // The manager can't also give the HR decision (same rule as the dashboard).
         const managerId = approvers[0]?.id;
         approvers.push(...hrPeople.filter((p) => p.id !== managerId).map((p) => ({ ...p, step: "hr" })));

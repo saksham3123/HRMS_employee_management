@@ -50,7 +50,8 @@ export const dashboardModules = [
     title: "Leave",
     description: "Apply for leave, and review the requests you're responsible for.",
     icon: "bi-calendar2-check",
-    canAccess: (_user, has) =>
+    canAccess: (user, has) =>
+      (user?.role === "admin" && has("leave.view.all")) ||
       has("leave.apply") || has("leave.manage") || has("leave.approve.team"),
   },
 

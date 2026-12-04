@@ -2,6 +2,7 @@ import prisma from "../config/prisma.js";
 import { forOrganization } from "../config/tenant.js";
 import { decideLeaveRequest } from "./leave.controller.js";
 import { describeLeaveDates, hashLeaveToken, notifyLeaveDecided } from "../helpers/notify.helper.js";
+import { userHasRole } from "../middleware/permission.middleware.js";
 
 // The Approve/Reject links in leave request emails. Two things are needed:
 // the personal link AND being signed in as the person it was emailed to
@@ -121,6 +122,11 @@ export const viewLeaveAction = async (req, res) => {
 
         const details = await describeRequest(link);
         if (!details) return res.status(404).json({ message: LINK_PROBLEM });
+
+        if (await userHasRole(req.user.userId, "admin")) {
+            details.can_decide = false;
+            details.notice = "Administrators can view leave status but cannot approve or reject requests.";
+        }
 
         return res.status(200).json(details);
     } catch (error) {

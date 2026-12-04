@@ -209,6 +209,7 @@ VALUES
     ('attendance.clock', 'Clock in and clock out'),
 
     ('leave.apply', 'Apply for leave'),
+    ('leave.view.all', 'View all organization leave requests'),
     ('leave.approve.team', 'Approve team leave'),
     ('leave.manage', 'Manage all leave requests'),
 
@@ -230,6 +231,14 @@ CROSS JOIN permissions p
 WHERE r.name = 'admin'
 ON CONFLICT DO NOTHING;
 
+-- Admins can view leave requests, but HR and department managers make decisions.
+DELETE FROM role_permissions rp
+USING roles r, permissions p
+WHERE rp.role_id = r.id
+  AND rp.permission_id = p.id
+  AND r.name = 'admin'
+  AND p.permission_key IN ('leave.manage', 'leave.approve.team');
+
 -- HR permission
 INSERT INTO role_permissions(role_id , permission_id)
 SELECT r.id , p.id
@@ -245,6 +254,7 @@ JOIN permissions  p ON p.permission_key IN (
     'attendance.view.all',
     'attendance.view.self',
     'attendance.clock',
+    'leave.view.all',
     'leave.manage',
     'leave.apply',
     'payroll.view.self',

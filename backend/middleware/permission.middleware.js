@@ -18,6 +18,21 @@ export const userHasPermission = async (userId, permissionKey) => {
     return Boolean(match);
 };
 
+// Check the user's current role in the database instead of relying on the
+// role copied into a JWT at login time.
+export const userHasRole = async (userId, roleName) => {
+    const match = await prisma.user_roles.findFirst({
+        where: {
+            user_id: userId,
+            users: { is_active: true },
+            roles: { name: roleName },
+        },
+        select: { user_id: true },
+    });
+
+    return Boolean(match);
+};
+
 const requirePermission = (permissionKey) => {
     return async (req, res, next) => {
         try {

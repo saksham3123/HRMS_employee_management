@@ -93,8 +93,9 @@ const loadTeam = async () => (await managerService.getMyTeam()).team ?? [];
 export default function DashboardOverview({ user, hasPermission }) {
   const can = (key) => canAccessModule(findModule(key), user, hasPermission);
   const canClock = can("myAttendance") && hasPermission("attendance.clock");
-  const reviewsAll = hasPermission("leave.manage");
-  const reviewsTeam = !reviewsAll && hasPermission("leave.approve.team");
+  const isAdmin = user?.role === "admin";
+  const reviewsAll = !isAdmin && hasPermission("leave.manage");
+  const reviewsTeam = !isAdmin && !reviewsAll && hasPermission("leave.approve.team");
   const appliesForLeave = user?.role !== "admin" && hasPermission("leave.apply");
 
   const myAttendance = useOverviewData(loadMyAttendance, can("myAttendance"));

@@ -64,7 +64,8 @@ const applyLeaveFilters = (requests, { status = "", leaveType = "", dates = {} }
   });
 
 // Leave for everyone in one page:
-// - leave.manage (HR, admin) reviews every request in the organization;
+// - leave.view.all (HR and admins) sees every request; only HR's leave.manage
+//   permission allows the HR decision;
 // - leave.approve.team (managers) reviews requests from the departments they manage;
 // - leave.apply (everyone but admins) applies and tracks their own requests.
 // The backend enforces the same rules (controllers/leave.controller.js).
@@ -72,9 +73,14 @@ export default function LeaveManagement() {
   const { user } = useAuth();
   const { hasPermission } = usePermissions();
 
-  const canReviewAll = hasPermission("leave.manage");
-  const canReviewTeam = !canReviewAll && hasPermission("leave.approve.team");
+  const isAdmin = user?.role === "admin";
+  const canReviewAll = !isAdmin && hasPermission("leave.manage");
+  const canReviewTeam = !isAdmin && !canReviewAll && hasPermission("leave.approve.team");
   const canReview = canReviewAll || canReviewTeam;
+  // The role fallback also covers an already signed-in admin whose saved
+  // permission list predates the view-only permission migration.
+  const canViewAll = isAdmin || hasPermission("leave.view.all");
+  const canSeeRequests = canReview || canViewAll;
   const canApply = user?.role !== "admin" && hasPermission("leave.apply");
 
   const [reviewRequests, setReviewRequests] = useState([]);
@@ -101,9 +107,9 @@ export default function LeaveManagement() {
   });
 
   const fetchReviewRequests = useCallback(async () => {
-    if (!canReview) return [];
-    return toList(await apiRequest(canReviewAll ? "/leave" : "/leave/team"));
-  }, [canReview, canReviewAll]);
+    if (!canSeeRequests) return [];
+    return toList(await apiRequest(canReviewAll || canViewAll ? "/leave" : "/leave/team"));
+  }, [canSeeRequests, canReviewAll, canViewAll]);
 
   const fetchMyRequests = useCallback(async () => {
     if (!canApply) return [];
@@ -305,17 +311,19 @@ export default function LeaveManagement() {
       )}
 
       <div className="space-y-6">
-        {canReview && (
+        {canSeeRequests && (
           <section className="dashq-content-panel" aria-labelledby="review-heading">
             <div className="dashq-panel-heading">
               <div>
                 <h2 id="review-heading">
-                  {canReviewAll ? "Requests to review" : "Your team's requests"}
+                  {isAdmin ? "Leave requests" : canReviewAll ? "Requests to review" : "Your team's requests"}
                 </h2>
                 <p>
                   {loading
                     ? "Loading…"
-                    : pendingCount === 0
+                    : isAdmin
+                      ? "View requests and approval status. Only HR and assigned managers can decide."
+                      : pendingCount === 0
                       ? "Nothing is waiting for your decision."
                       : `${pendingCount} waiting for your decision.`}
                 </p>
@@ -340,7 +348,7 @@ export default function LeaveManagement() {
 
             {!loading && reviewBase.length > 0 && (
               <FilterBar
-                label="Filter requests to review"
+                label={isAdmin ? "Filter leave requests" : "Filter requests to review"}
                 fields={leaveFilterFields(reviewRequests, { withStatus: reviewFilter === "all" })}
                 values={reviewFilters}
                 onChange={(key, value) => setReviewFilters((current) => ({ ...current, [key]: value }))}
@@ -356,7 +364,7 @@ export default function LeaveManagement() {
                   ? "No requests match these filters."
                   : reviewFilter === "pending"
                   ? "No pending requests."
-                  : canReviewAll
+                  : canReviewAll || isAdmin
                     ? "No one in your organization has requested leave yet."
                     : "Nobody in the departments you manage has requested leave yet."}
               </p>
