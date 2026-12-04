@@ -640,7 +640,7 @@ function LeaveRequestCard({ request, showEmployee = false, children }) {
         </span>
       </div>
 
-      <p className="mt-2 break-words text-sm text-slate-600">
+      <p className="mt-2 wrap-break-word text-sm text-slate-600">
         {request.reason}
       </p>
 
@@ -649,7 +649,7 @@ function LeaveRequestCard({ request, showEmployee = false, children }) {
       {request.status === "cancelled" && (request.review_comment || request.reviewed_by_name) && (
         <div className="mt-3 rounded-lg bg-slate-50 p-3 text-sm text-slate-600">
           {request.review_comment && (
-            <p className="break-words">
+            <p className="wrap-break-word">
               <span className="font-medium">Cancellation note:</span>{" "}
               {request.review_comment}
             </p>
@@ -711,7 +711,7 @@ function ApprovalSteps({ request }) {
             {describe(step)}
           </span>
           {step.note && (
-            <p className="mt-1 break-words text-slate-600">"{step.note}"</p>
+            <p className="mt-1 wrap-break-word text-slate-600">"{step.note}"</p>
           )}
         </li>
       ))}
