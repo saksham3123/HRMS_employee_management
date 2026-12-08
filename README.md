@@ -28,7 +28,14 @@ It is built with **React, Node.js, Express and PostgreSQL**, and follows a REST 
 - Today's attendance and attendance history.
 - Automatic working-hours and daily-pay calculation.
 - Admin overview of today's attendance across the organization.
-- Monthly attendance reports and payroll summaries, overall and per employee.
+- Monthly attendance reports, separately from salary-based payroll.
+
+### Monthly Payroll
+- Organization payroll components and effective-dated salary scales for each employee.
+- One-off earning and deduction adjustments for a selected month.
+- Monthly payroll runs saved as snapshots, with draft, reviewed and approved states.
+- Approved employee payslips and CSV exports of payroll runs.
+- Indian salary TDS, EPF calculations and statutory filings are not included in this initial workflow.
 
 ### Leave Management
 - Leave types (Annual, Sick, Personal).
@@ -70,7 +77,7 @@ Express API ── auth middleware ── permission middleware
 HRMS_employee_management/
 ├── backend/
 │   ├── config/          # Prisma client
-│   ├── controllers/     # users, attendance, leave, departments, designations, reporting
+│   ├── controllers/     # users, attendance, payroll, leave, departments, designations, reporting
 │   ├── database/        # schema.sql (tables, roles, permissions, seed data)
 │   ├── helpers/         # reporting-hierarchy cycle check (recursive CTE)
 │   ├── middleware/      # auth, role and permission checks, validation
@@ -81,7 +88,7 @@ HRMS_employee_management/
 │   └── index.js
 ├── frontend/
 │   └── src/
-│       ├── components/  # admin, attendance, auth, dashboard
+│       ├── components/  # admin, attendance, auth, dashboard, payroll
 │       ├── context/     # auth context
 │       ├── hooks/       # usePermissions
 │       ├── pages/

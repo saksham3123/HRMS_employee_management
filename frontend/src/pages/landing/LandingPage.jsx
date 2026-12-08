@@ -8,8 +8,8 @@ import "./Landing.css";
 // Everything here is something PeopleDesk does today.
 const FEATURES = [
   {
-    title: "Attendance and pay",
-    text: "People clock in and out once a day. Hours and daily pay are worked out from those times and the hourly rate saved on each record.",
+    title: "Attendance",
+    text: "Employees clock in and out, while HR can review attendance history separately from monthly salary payroll.",
   },
   {
     title: "Leave",
@@ -24,8 +24,8 @@ const FEATURES = [
     text: "Give each person a manager. PeopleDesk refuses any change that would make a reporting chain loop back on itself.",
   },
   {
-    title: "Payroll summaries",
-    text: "Monthly totals and per-employee reports built straight from attendance, ready for your payroll run.",
+    title: "Monthly payroll",
+    text: "Build monthly runs from each employee’s saved salary components and adjustments, review and approve them, and provide approved payslips with exportable reports.",
   },
   {
     title: "Permissions that hold",
@@ -69,7 +69,7 @@ export default function LandingPage() {
   }, [hash, plansState]);
 
   return (
-    <div className="pd-landing">
+    <div className="pd-landing pd-home">
       <a href="#main" className="pd-skip">Skip to content</a>
 
       <header className="pd-nav">

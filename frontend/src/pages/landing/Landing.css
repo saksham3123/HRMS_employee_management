@@ -66,6 +66,35 @@
     -webkit-font-smoothing: antialiased
 }
 
+/* Shared public-page palette. The authenticated dashboard keeps its own theme. */
+.pd-landing.pd-home,
+.pd-landing.pd-billing-theme {
+    --pd-paper: #fdfbd4;
+    --pd-paper-2: #fff8e7;
+    --pd-ink: #302417;
+    --pd-ink-2: #5a432b;
+    --pd-rule: #e5d5ad;
+    --pd-moss: #8d5a2b;
+    --pd-moss-deep: #62401f;
+    --pd-moss-ink: #fdfbd4;
+    --pd-lime: #d47e30;
+    --pd-mid: #825e34;
+    --pd-orange: #d47e30;
+    --pd-white: #fffdf0;
+}
+
+.pd-home .pd-btn.is-dark,
+.pd-billing-theme .pd-btn.is-dark {
+    background: var(--pd-orange);
+    color: var(--pd-ink)
+}
+
+.pd-home .pd-btn.is-dark:hover,
+.pd-billing-theme .pd-btn.is-dark:hover {
+    background: var(--pd-moss);
+    color: #fff
+}
+
 .pd-landing ::selection {
     background: var(--pd-lime);
     color: var(--pd-ink)
@@ -1105,5 +1134,74 @@
     .pd-viewas button,
     .pd-billing button {
         transition: none
+    }
+}
+
+/* Keep the homepage product preview inside its cream and umber palette too.
+   These overrides are homepage-only; /get-started retains the base colors. */
+.pd-home .pdf-main {
+    background: var(--pd-paper-2)
+}
+
+.pd-home .pdf-top,
+.pd-home .pdf-panel {
+    border-color: var(--pd-rule)
+}
+
+.pd-home .pdf-btn.is-muted {
+    background: var(--pd-paper-2);
+    color: var(--pd-mid)
+}
+
+.pd-home .pdf-btn.is-line {
+    border-color: var(--pd-rule)
+}
+
+.pd-home .pdf-status,
+.pd-home .pdf-status.is-approved {
+    background: #f3e6bd;
+    color: var(--pd-moss-deep)
+}
+
+.pd-home .pdf-live {
+    background: var(--pd-orange)
+}
+
+.pd-home .pd-form input:focus {
+    outline-color: rgb(141 90 43 / 25%)
+}
+
+.pd-billing-theme .pd-form input:focus {
+    outline-color: rgb(141 90 43 / 25%)
+}
+
+.pd-billing-theme .pd-summary .pd-billing button {
+    border-color: rgb(253 251 212 / 45%);
+}
+
+.pd-billing-theme .pd-summary .pd-billing button[aria-pressed="true"] {
+    border-color: var(--pd-paper);
+    background: var(--pd-paper);
+    color: var(--pd-ink)
+}
+
+.pd-billing-theme .pd-summary .pd-plan-features {
+    border-top-color: rgb(253 251 212 / 35%)
+}
+
+.pd-billing-theme .pd-summary .pd-link {
+    color: var(--pd-moss-ink);
+    text-decoration-color: rgb(253 251 212 / 55%)
+}
+
+@media (max-width: 960px) {
+    .pd-home .pd-role-list li:nth-child(n + 3) {
+        border-top-color: rgb(141 90 43 / 18%)
+    }
+}
+
+@media (max-width: 720px) {
+    .pd-home .pd-role-list li + li {
+        border-top-color: rgb(141 90 43 / 18%)
     }
 }

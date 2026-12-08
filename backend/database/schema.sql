@@ -216,6 +216,7 @@ VALUES
     ('payroll.view.self', 'View own payslips'),
     ('payroll.view.all', 'View organization payroll'),
     ('payroll.manage', 'Process and manage payroll'),
+    ('payroll.approve', 'Approve reviewed payroll runs'),
 
     ('roles.manage', 'Manage roles and permissions')
 ON CONFLICT (permission_key) DO NOTHING;

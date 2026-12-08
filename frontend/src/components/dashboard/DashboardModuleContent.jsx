@@ -3,7 +3,8 @@ import EmployeeList from "../admin/EmployeeList";
 import Modal from "../common/Modal";
 import CreateEmployeeForm from "../admin/CreateEmployeeForm";
 import AdminAttendanceOverview from "../attendance/AdminAttendanceOverview";
-import MonthlyPayrollTable from "../admin/MonthlyPayrollTable";
+import PayrollManagement from "../admin/PayrollManagement";
+import EmployeePayslip from "../payroll/EmployeePayslip";
 import MonthlyReport from "../admin/MonthlyReport";
 import TodaySummary from "../attendance/TodaySummary";
 import AttendanceActions from "../attendance/AttendanceActions";
@@ -185,16 +186,29 @@ export default function DashboardModuleContent({
   if (activeModule === "payroll") {
     return (
       <div className="space-y-8">
-        <MonthlyPayrollTable />
+        <PayrollManagement
+          employees={employees}
+          employeesLoading={employeesLoading}
+          canManage={hasPermission("payroll.manage")}
+          canApprove={hasPermission("payroll.approve")}
+        />
         {hasPermission("users.view") ? (
-          <MonthlyReport employees={employees} />
+          <section className="space-y-4">
+            <div>
+              <h2 className="text-lg font-bold text-slate-900">Attendance reports</h2>
+              <p className="text-sm text-slate-500">Attendance hours and history are reported separately from salary-based payroll.</p>
+            </div>
+            <MonthlyReport employees={employees} />
+          </section>
         ) : (
-          <p className="text-sm text-slate-500">
-            Individual reports require employee-list access.
-          </p>
+          null
         )}
       </div>
     );
+  }
+
+  if (activeModule === "myPayslip") {
+    return <EmployeePayslip />;
   }
 
   if (activeModule === "myAttendance") {

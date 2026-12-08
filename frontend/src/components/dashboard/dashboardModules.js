@@ -66,9 +66,16 @@ export const dashboardModules = [
   {
     key: "payroll",
     title: "Payroll",
-    description: "Monthly pay summaries and per-employee reports.",
+    description: "Salary scales, monthly payroll runs, approvals and reports.",
     icon: "bi-wallet2",
     canAccess: (_user, has) => has("payroll.view.all"),
+  },
+  {
+    key: "myPayslip",
+    title: "My Payslips",
+    description: "View and print your approved salary statements.",
+    icon: "bi-receipt",
+    canAccess: (user, has) => isSelfService(user) && has("payroll.view.self"),
   },
 
   {

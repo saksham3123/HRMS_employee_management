@@ -86,7 +86,7 @@ export default function GetStartedPage() {
   const price = plan ? planPrice(plan, billing) : 0;
 
   return (
-    <div className="pd-landing">
+    <div className="pd-landing pd-billing-theme">
       <header className="pd-nav">
         <Link to="/" className="pd-wordmark" aria-label="PeopleDesk home">
           people<span>desk</span>

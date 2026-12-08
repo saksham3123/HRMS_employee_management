@@ -454,7 +454,7 @@ model employee_salary_components {
   organization organizations      @relation(fields: [organization_id], references: [id], onDelete: Cascade)
   employee     employees          @relation(fields: [employee_id], references: [id], onDelete: Cascade)
   component    payroll_components @relation(fields: [component_id], references: [id], onDelete: Restrict)
-  calculation_basis String @default("monthly") @db.VarChar(20) // monthly or per_day
+  
 
   @@index([organization_id, employee_id, effective_from])
   @@index([component_id])

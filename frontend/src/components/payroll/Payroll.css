@@ -1,0 +1,22 @@
+@media print {
+  body * {
+    visibility: hidden !important;
+  }
+
+  .payroll-print-area,
+  .payroll-print-area * {
+    visibility: visible !important;
+  }
+
+  .payroll-print-area {
+    position: absolute !important;
+    inset: 0 auto auto 0 !important;
+    width: 100% !important;
+    border: 0 !important;
+    box-shadow: none !important;
+  }
+
+  .payroll-print-hide {
+    display: none !important;
+  }
+}

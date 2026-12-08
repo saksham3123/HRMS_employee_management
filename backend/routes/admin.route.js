@@ -11,6 +11,23 @@ import { exportUsers } from "../controllers/exployeeExport.controller.js";
 import { importUsers } from "../controllers/employeeImport.controller.js";
 import { deleteSmtpSettings, getSmtpSettings, saveSmtpSettings, testSmtpSettings } from "../controllers/smtpSettings.controller.js";
 import { createUpgradeRequest, getPlanOverview } from "../controllers/planUpgrade.controller.js";
+import {
+  approvePayrollRun,
+  createMonthlyPayrollRun,
+  createPayrollAdjustment,
+  createPayrollComponent,
+  deletePayrollAdjustment,
+  deleteDraftPayrollRun,
+  exportPayrollRunCsv,
+  getEmployeeSalaryComponents,
+  getMyPayslip,
+  getPayrollComponents,
+  getPayrollRun,
+  listPayrollAdjustments,
+  listPayrollRuns,
+  replaceEmployeeSalaryComponents,
+  submitPayrollRunForReview,
+} from "../controllers/payroll.controller.js";
 
 
 const router = express.Router()
@@ -72,4 +89,74 @@ router.delete("/smtp", adminMiddleware, deleteSmtpSettings)
 // Plan & billing: admins only. A platform admin decides upgrade requests.
 router.get("/plan", adminMiddleware, getPlanOverview)
 router.post("/plan/upgrade-requests", adminMiddleware, createUpgradeRequest)
+
+
+router.get("/payroll/components", requirePermission("payroll.manage"), getPayrollComponents);
+router.post("/payroll/components", requirePermission("payroll.manage"), createPayrollComponent);
+
+router.get(
+  "/employees/:employeeId/salary-components",
+  requirePermission("payroll.manage"),
+  getEmployeeSalaryComponents
+);
+
+router.put(
+  "/employees/:employeeId/salary-components",
+  requirePermission("payroll.manage"),
+  replaceEmployeeSalaryComponents
+);
+
+
+router.post(
+  "/payroll/runs/:month/:year",
+  requirePermission("payroll.manage"),
+  createMonthlyPayrollRun
+);
+
+
+router.get("/payroll/runs", requirePermission("payroll.view.all"), listPayrollRuns);
+router.get("/payroll/runs/:runId", requirePermission("payroll.view.all"), getPayrollRun);
+router.delete("/payroll/runs/:runId", requirePermission("payroll.manage"), deleteDraftPayrollRun);
+router.get(
+  "/payroll/runs/:runId/export.csv",
+  requirePermission("payroll.view.all"),
+  exportPayrollRunCsv
+);
+
+router.post(
+  "/payroll/runs/:runId/submit-review",
+  requirePermission("payroll.manage"),
+  submitPayrollRunForReview
+);
+
+router.post(
+  "/payroll/runs/:runId/approve",
+  requirePermission("payroll.approve"),
+  approvePayrollRun
+);
+
+
+
+router.get(
+  "/payroll/adjustments/:month/:year",
+  requirePermission("payroll.view.all"),
+  listPayrollAdjustments
+);
+
+router.post(
+  "/payroll/adjustments",
+  requirePermission("payroll.manage"),
+  createPayrollAdjustment
+);
+router.delete(
+  "/payroll/adjustments/:adjustmentId",
+  requirePermission("payroll.manage"),
+  deletePayrollAdjustment
+);
+
+router.get(
+  "/payroll/my-payslip/:year/:month",
+  requirePermission("payroll.view.self"),
+  getMyPayslip
+);
 export default router
