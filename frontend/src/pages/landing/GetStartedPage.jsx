@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link, useParams, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { getPublicPlans, formatRupees } from "../../services/publicService";
 import { startCheckout } from "../../services/checkoutService";
 import { PriceLine } from "./PlanPrice";
@@ -42,6 +42,8 @@ export default function GetStartedPage() {
       .catch((err) => setLoadError(err.message));
   }, []);
 
+  const navigate = useNavigate();
+
   const plan = useMemo(
     () => plans?.find((option) => option.code === planCode) ?? null,
     [plans, planCode]
@@ -65,7 +67,7 @@ export default function GetStartedPage() {
     setError("");
 
     try {
-      await startCheckout({
+      const result = await startCheckout({
         plan: plan.code,
         billing,
         amount: planPrice(plan, billing),
@@ -76,11 +78,14 @@ export default function GetStartedPage() {
           password: form.adminPassword,
         },
       });
+
+      navigate(`/${result.slug}/login`, { replace: true });
     } catch (err) {
       setError(err.message || "Checkout couldn't start. Please try again.");
     } finally {
       setSubmitting(false);
     }
+
   };
 
   const price = plan ? planPrice(plan, billing) : 0;

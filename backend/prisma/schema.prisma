@@ -192,6 +192,7 @@ model organizations {
   employee_salary_components employee_salary_components[]
   payroll_runs payroll_runs[]
   payroll_adjustments payroll_adjustments[]
+  plan_checkout_orders plan_checkout_orders[]
 }
 
 model permissions {
@@ -290,6 +291,7 @@ model plans {
   updated_at    DateTime        @default(now()) @updatedAt @db.Timestamptz(6)
   organizations organizations[]
   upgrade_requests plan_upgrade_requests[]
+  checkout_orders plan_checkout_orders[]
 }
 
 
@@ -535,4 +537,30 @@ model payroll_adjustments {
   @@index([organization_id, year, month, employee_id])
 }
 
+
+
+model plan_checkout_orders {
+  id                  Int       @id @default(autoincrement())
+  razorpay_order_id   String?   @unique @db.VarChar(80)
+  razorpay_payment_id String?   @unique @db.VarChar(80)
+  plan_code           String    @db.VarChar(30)
+  billing_period      String    @db.VarChar(10)
+  amount_paise        Int
+  currency            String    @default("INR") @db.VarChar(3)
+  status              String    @default("pending") @db.VarChar(20)
+  company_name        String?   @db.VarChar(150)
+  company_slug        String?   @unique @db.VarChar(80)
+  admin_name          String?   @db.VarChar(150)
+  admin_email         String?   @unique @db.VarChar(255)
+  admin_password_hash String?   @db.VarChar(255)
+  organization_id     Int?
+  expires_at          DateTime  @db.Timestamptz(6)
+  created_at          DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at          DateTime  @updatedAt @db.Timestamptz(6)
+
+  organization organizations? @relation(fields: [organization_id], references: [id], onDelete: SetNull)
+  plan         plans          @relation(fields: [plan_code], references: [code], onDelete: Restrict, onUpdate: Cascade)
+
+  @@index([status, created_at])
+}
 

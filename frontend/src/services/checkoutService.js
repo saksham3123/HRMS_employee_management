@@ -1,35 +1,83 @@
-// Buying a plan: the hand-off point for the payment gateway.
-//
-// GetStartedPage collects everything needed to open a company and calls
-// startCheckout(order). Payment isn't connected yet, so it fails with
-// PAYMENT_NOT_CONNECTED and nothing is saved.
-//
-// To connect Razorpay (test mode first):
-//   1. Backend: POST /api/public/checkout/order validates the order, checks
-//      the slug and email are free, creates a Razorpay order for
-//      planPrice x 100 paise, and returns { orderId, amount, keyId }.
-//      Keep the order details server-side against orderId.
-//   2. Here: load https://checkout.razorpay.com/v1/checkout.js, open
-//      new window.Razorpay({ key: keyId, order_id: orderId, amount, ... }).
-//   3. Backend: POST /api/public/checkout/verify checks the payment
-//      signature (HMAC-SHA256 of `${orderId}|${paymentId}` with the key
-//      secret). Only then create the company and its first admin, the same
-//      way createOrganization in controllers/platform.controller.js does.
-//   4. Send the buyer to /login.
-//
-// order: {
-//   plan: "pro", billing: "monthly" | "yearly", amount: <rupees>,
-//   company: { name, slug },
-//   admin: { name, email, password },
-// }
+const API_BASE_URL = "http://localhost:3000/api/public";
+const RAZORPAY_SCRIPT_URL =
+  "https://checkout.razorpay.com/v1/checkout.js";
 
-export const PAYMENT_NOT_CONNECTED = "PAYMENT_NOT_CONNECTED";
+async function postPublic(endpoint, body) {
+  const response = await fetch(`${API_BASE_URL}${endpoint}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+
+  const data = await response.json().catch(() => null);
+
+  if (!response.ok) {
+    throw new Error(data?.message || "Checkout could not be started.");
+  }
+
+  return data;
+}
+
+function loadRazorpayScript() {
+  return new Promise((resolve, reject) => {
+    if (window.Razorpay) {
+      resolve();
+      return;
+    }
+
+    const script = document.createElement("script");
+    script.src = RAZORPAY_SCRIPT_URL;
+    script.onload = resolve;
+    script.onerror = () =>
+      reject(new Error("Razorpay checkout could not be loaded."));
+    document.body.appendChild(script);
+  });
+}
 
 export async function startCheckout(order) {
-  void order;
-  const error = new Error(
-    "Online payment isn't connected yet, so your company wasn't created and nothing was charged."
-  );
-  error.code = PAYMENT_NOT_CONNECTED;
-  throw error;
+  const checkout = await postPublic("/checkout/order", order);
+
+  if (checkout.free) return checkout;
+
+  await loadRazorpayScript();
+
+  return new Promise((resolve, reject) => {
+    const razorpay = new window.Razorpay({
+      key: checkout.keyId,
+      order_id: checkout.orderId,
+      amount: checkout.amount,
+      currency: checkout.currency,
+      name: "PeopleDesk",
+      description: `${checkout.planName} plan`,
+      theme: { color: "#D47E30" },
+      prefill: {
+        name: order.admin.name,
+        email: order.admin.email,
+      },
+
+  
+      handler: async (paymentResponse) => {
+        try {
+          const verified = await postPublic(
+            "/checkout/verify",
+            paymentResponse
+          );
+          resolve(verified);
+        } catch (error) {
+          reject(error);
+        }
+      },
+      modal: {
+        ondismiss: async () => {
+  await postPublic("/checkout/cancel", {
+    orderId: checkout.orderId,
+  }).catch(() => {});
+
+  reject(new Error("Checkout closed before payment was confirmed."));
+},
+      },
+    });
+
+    razorpay.open();
+  });
 }
