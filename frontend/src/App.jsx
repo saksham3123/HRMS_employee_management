@@ -1,3 +1,4 @@
+import { lazy, Suspense } from "react";
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { useAuth } from "./context/AuthContext";
 import EmployeeProfile from "./pages/EmployeeProfile";
@@ -7,13 +8,14 @@ import ResetPasswordPage from "./pages/ResetPasswordPage";
 import SetPasswordPage from "./pages/SetPasswordPage";
 import LeaveActionPage from "./pages/LeaveActionPage";
 import ProtectedRoute from "./components/auth/ProtectedRoute";
-import Dashboard from "./pages/Dashboard";
 import PlatformLoginPage from "./pages/platform/PlatformLoginPage";
-import PlatformDashboard from "./pages/platform/PlatformDashboard";
 import PlatformProtectedRoute from "./components/platform/PlatformProtectedRoute";
 import LandingPage from "./pages/landing/LandingPage";
 import GetStartedPage from "./pages/landing/GetStartedPage";
 import { companyPath } from "./utils/companyPath";
+
+const Dashboard = lazy(() => import("./pages/Dashboard"));
+const PlatformDashboard = lazy(() => import("./pages/platform/PlatformDashboard"));
 
 // Logged-in company users go straight to their dashboard; everyone else
 // sees the public landing page.
@@ -59,7 +61,11 @@ export default function App() {
         {/* PeopleDesk platform (super admin) area: separate login and session */}
         <Route path="/platform/login" element={<PlatformLoginPage />} />
         <Route element={<PlatformProtectedRoute />}>
-          <Route path="/platform/:section?" element={<PlatformDashboard />} />
+          <Route path="/platform/:section?" element={
+            <Suspense fallback={<p role="status">Loading dashboard…</p>}>
+              <PlatformDashboard />
+            </Suspense>
+          } />
         </Route>
 
         <Route path="/" element={<Home />} />
@@ -75,7 +81,11 @@ export default function App() {
         {/* Approve/Reject links from leave emails (asks for sign-in itself) */}
         <Route path="/:slug/leave-action" element={<LeaveActionPage />} />
         <Route element={<ProtectedRoute />}>
-          <Route path="/:slug/dashboard/:module?" element={<Dashboard />} />
+          <Route path="/:slug/dashboard/:module?" element={
+            <Suspense fallback={<p role="status">Loading dashboard…</p>}>
+              <Dashboard />
+            </Suspense>
+          } />
           {/* First sign-in with a temporary password (see ProtectedRoute) */}
           <Route path="/:slug/set-password" element={<SetPasswordPage />} />
         </Route>

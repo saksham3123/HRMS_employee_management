@@ -1,6 +1,6 @@
 # PeopleDesk – HR Management System
 
-PeopleDesk is a full-stack Human Resource Management System (HRMS) that brings employee administration, attendance tracking, leave management, payroll and reporting hierarchies into one platform.
+PeopleDesk is a full-stack Human Resource Management System (HRMS) for employee administration, attendance, leave, payroll, reporting hierarchies and company planning.
 
 It is built with **React, Node.js, Express and PostgreSQL**, and follows a REST API architecture with JWT authentication and permission-based access control.
 
@@ -11,6 +11,19 @@ It is built with **React, Node.js, Express and PostgreSQL**, and follows a REST 
 - Four roles: **Admin, HR, Manager and Employee**.
 - Permission-based authorization (e.g. `leave.approve.team`, `payroll.view.all`) enforced on the backend through `requirePermission` middleware, not only by hiding UI.
 - Protected frontend routes with role-specific dashboards.
+
+### Company Workspaces & Plans
+
+- Each company has its own workspace, sign-in URL and organization-scoped HR data.
+- Companies can sign up for a free plan or use Razorpay test-mode checkout for paid plans with monthly or yearly billing.
+- Closing the payment window leaves the checkout resumable until it expires. The workspace is provisioned after the server verifies the captured payment.
+
+### Calendar & Announcements
+
+- Browse public holidays and company events in a monthly calendar, an upcoming-events list and a daily planner.
+- Create private events, meetings and reminders with a start and end time, or schedule all-day entries across multiple days.
+- Broadcast an entry to everyone in your company. Creators can edit or delete their own entries.
+- HR and managers can mark company-wide, all-day entries as company holidays and post announcements that appear on their company's dashboard overview.
 
 ### Employee Management
 - Create, list, update and deactivate employee accounts.
@@ -41,7 +54,8 @@ It is built with **React, Node.js, Express and PostgreSQL**, and follows a REST 
 - Leave types (Annual, Sick, Personal).
 - Apply for leave with date validation.
 - Prevents overlapping pending or approved requests.
-- Review workflow: pending, approved, rejected, cancelled.
+- HR reviews leave first, followed by the employee's department manager when a manager review applies.
+- Requests can be pending, approved, rejected or cancelled.
 
 ## Technology Stack
 
@@ -49,6 +63,7 @@ It is built with **React, Node.js, Express and PostgreSQL**, and follows a REST 
 |---|---|
 | Frontend | React 19, Vite, Tailwind CSS, React Router |
 | Tables | DataTables (`datatables.net-react`) |
+| Calendar | FullCalendar |
 | Backend | Node.js, Express 5 |
 | Database | PostgreSQL |
 | Data access | Prisma ORM 7 with the `@prisma/adapter-pg` PostgreSQL driver |
@@ -193,8 +208,11 @@ Open the URL Vite prints (usually `http://localhost:5173`) and sign in with the 
 | `/api/departments` | Department CRUD |
 | `/api/designations` | Designation CRUD |
 | `/api/manager` | Manager team view |
+| `/api/calendar` | Public holidays, personal planner entries and company broadcasts |
+| `/api/announcements` | Company announcements |
+| `/api/public/checkout` | Workspace signup and Razorpay checkout |
 
-All routes except login require a `Bearer` token.
+Protected routes require a `Bearer` token. Sign-in and public checkout are accessible before authentication.
 
 ## Database Design
 
@@ -216,10 +234,7 @@ All routes except login require a `Bearer` token.
 
 ## Roadmap
 
-- Multi-tenant SaaS: organizations, company signup and per-company data isolation.
-- Two-level leave approval (HR, then Manager).
 - Manager view of team projects and leave requests.
-- Team announcements for managers.
 - SMTP email notifications and HTML email signatures.
 - End-to-end testing and production deployment.
 

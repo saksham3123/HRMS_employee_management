@@ -360,6 +360,23 @@ export const verifyPlanPayment = async (req, res) => {
       return res.status(409).json({ message: "This checkout is no longer pending." });
     }
 
+    // The signed confirmation is valid. Reserve the signup details through
+    // capture and provisioning, including when verification needs a retry.
+    const reservation = await prisma.plan_checkout_orders.updateMany({
+      where: { id: checkout.id, status: "pending" },
+      data: { expires_at: new Date(Date.now() + 30 * 60 * 1000) },
+    });
+    if (reservation.count === 0) {
+      const completedCheckout = await prisma.plan_checkout_orders.findFirst({
+        where: { id: checkout.id, status: "paid" },
+        select: { organization: { select: { slug: true } } },
+      });
+      if (completedCheckout?.organization) {
+        return res.status(200).json({ verified: true, slug: completedCheckout.organization.slug });
+      }
+      return res.status(409).json({ message: "This checkout is no longer pending." });
+    }
+
     const auth = Buffer.from(`${keyId}:${keySecret}`).toString("base64");
     const paymentResponse = await fetch(
       `https://api.razorpay.com/v1/payments/${encodeURIComponent(paymentId)}`,
@@ -378,7 +395,7 @@ export const verifyPlanPayment = async (req, res) => {
     }
 
     if (payment.status === "authorized") {
-      const captureResponse = await fetch(
+      await fetch(
         `https://api.razorpay.com/v1/payments/${encodeURIComponent(paymentId)}/capture`,
         {
           method: "POST",
@@ -393,10 +410,7 @@ export const verifyPlanPayment = async (req, res) => {
         }
       );
 
-      if (!captureResponse.ok) {
-        return res.status(402).json({ message: "Payment could not be captured." });
-      }
-
+      // Another verification request may have captured the same payment.
       const refreshedResponse = await fetch(
         `https://api.razorpay.com/v1/payments/${encodeURIComponent(paymentId)}`,
         { headers: { Authorization: `Basic ${auth}` } }
@@ -409,6 +423,9 @@ export const verifyPlanPayment = async (req, res) => {
     }
 
     const result = await prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`
+        SELECT id FROM plan_checkout_orders WHERE id = ${checkout.id} FOR UPDATE
+      `;
       const current = await tx.plan_checkout_orders.findUnique({
         where: { id: checkout.id },
         include: { organization: { select: { slug: true } } },
@@ -417,6 +434,7 @@ export const verifyPlanPayment = async (req, res) => {
       if (current.status === "paid" && current.organization) {
         return { slug: current.organization.slug };
       }
+      if (current.status !== "pending") return null;
 
       const [slugTaken, emailTaken] = await Promise.all([
         tx.organizations.findUnique({
@@ -497,6 +515,9 @@ export const verifyPlanPayment = async (req, res) => {
       return { slug: organization.slug };
     });
 
+    if (!result) {
+      return res.status(409).json({ message: "This checkout is no longer pending." });
+    }
     return res.status(200).json({ verified: true, slug: result.slug });
   } catch (error) {
     console.error("Verify plan payment error:", error.message);
@@ -552,19 +573,9 @@ export const cancelPlanOrder = async (req, res) => {
       });
     }
 
-    await prisma.plan_checkout_orders.update({
-      where: { id: checkout.id },
-      data: {
-        status: "failed",
-        company_name: null,
-        company_slug: null,
-        admin_name: null,
-        admin_email: null,
-        admin_password_hash: null,
-      },
-    });
-
-    return res.status(200).json({ cancelled: true });
+    // Closing the payment window does not cancel the provider order. Keep
+    // signup details available for a payment that reaches the provider later.
+    return res.status(200).json({ cancelled: true, resumable: true });
   } catch (error) {
     console.error("Cancel checkout error:", error.message);
     return res.status(500).json({ message: "Could not cancel this checkout." });

@@ -186,6 +186,7 @@ model organizations {
   employee_reporting employee_reporting[]
   smtp_settings      smtp_settings?
   calendar_events    calendar_events[]
+  announcements     announcements[]
   leave_action_tokens leave_action_tokens[]
   plan_upgrade_requests plan_upgrade_requests[]
   payroll_components payroll_components[]
@@ -253,6 +254,7 @@ model users {
   password_resets      password_resets[]
   smtp_settings_saved  smtp_settings[]
   calendar_events_created calendar_events[]
+  announcements_created announcements[]
   leave_action_tokens  leave_action_tokens[]
   plan_upgrade_requests plan_upgrade_requests[]
 
@@ -352,20 +354,23 @@ model public_holidays {
   @@index([date])
 }
 
-// A company's own calendar entries, added by its admin and seen by everyone
-// in the company. is_holiday: the office is closed (e.g. a company holiday);
-// otherwise it's an event (offsite, town hall...).
+// Personal entries are visible only to their author. Company entries are
+// broadcasts visible across the organization.
 /// This table contains a check constraint (end_date >= start_date) added by hand in the migration.
 model calendar_events {
   id              Int           @id @default(autoincrement())
   organization_id Int
   title           String        @db.VarChar(150)
   description     String?       @db.VarChar(1000)
+  event_type      String        @default("event") @db.VarChar(20)
   start_date      DateTime      @db.Date
   // same as start_date for a one-day entry
   end_date        DateTime      @db.Date
+  start_time      String?       @db.VarChar(5)
+  end_time        String?       @db.VarChar(5)
   is_holiday      Boolean       @default(false)
-  // admin who added it
+  visibility      String        @default("personal") @db.VarChar(20)
+  // user who added it
   created_by      Int?
   created_at      DateTime      @default(now()) @db.Timestamptz(6)
   updated_at      DateTime      @default(now()) @db.Timestamptz(6)
@@ -373,6 +378,21 @@ model calendar_events {
   creator         users?        @relation(fields: [created_by], references: [id], onDelete: SetNull)
 
   @@index([organization_id, start_date])
+  @@index([organization_id, visibility, start_date])
+}
+
+model announcements {
+  id              Int           @id @default(autoincrement())
+  organization_id Int
+  title           String        @db.VarChar(150)
+  body            String        @db.VarChar(3000)
+  created_by      Int
+  created_at      DateTime      @default(now()) @db.Timestamptz(6)
+  updated_at      DateTime      @default(now()) @db.Timestamptz(6)
+  organization    organizations @relation(fields: [organization_id], references: [id], onDelete: Cascade)
+  creator         users         @relation(fields: [created_by], references: [id], onDelete: Restrict)
+
+  @@index([organization_id, created_at])
 }
 
 // Personal Approve/Reject links in leave request emails. One row per

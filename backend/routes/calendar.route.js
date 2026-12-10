@@ -1,6 +1,5 @@
 import express from "express";
 import authMiddleware from "../middleware/auth.middleware.js";
-import adminMiddleware from "../middleware/admin.middleware.js";
 import {
     getCalendar,
     createCalendarEvent,
@@ -10,12 +9,12 @@ import {
 
 const router = express.Router();
 
-// Everyone signed in can see the calendar; only admins change it.
+// Signed-in users see company broadcasts and their own private entries.
 router.use(authMiddleware);
 
 router.get("/", getCalendar);
-router.post("/events", adminMiddleware, createCalendarEvent);
-router.put("/events/:id", adminMiddleware, updateCalendarEvent);
-router.delete("/events/:id", adminMiddleware, deleteCalendarEvent);
+router.post("/events", createCalendarEvent);
+router.put("/events/:id", updateCalendarEvent);
+router.delete("/events/:id", deleteCalendarEvent);
 
 export default router;

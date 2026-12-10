@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import EmployeeList from "../admin/EmployeeList";
 import Modal from "../common/Modal";
 import CreateEmployeeForm from "../admin/CreateEmployeeForm";
@@ -17,6 +17,8 @@ import { exportEmployeesExcel } from "../../services/adminService";
 import ImportEmployees from "../admin/ImportEmployees";
 import EmailSettings from "../admin/settings/EmailSettings";
 import PlanBilling from "../admin/settings/PlanBilling";
+
+const CompanyCalendar = lazy(() => import("./CompanyCalendar"));
 
 export default function DashboardModuleContent({
   activeModule,
@@ -51,6 +53,14 @@ export default function DashboardModuleContent({
   // dashboardModules.js. Checks below only decide what's inside a module.
   if (activeModule === "team") {
     return <ManagerTeam />;
+  }
+
+  if (activeModule === "calendar") {
+    return (
+      <Suspense fallback={<p role="status">Loading calendar…</p>}>
+        <CompanyCalendar user={user} />
+      </Suspense>
+    );
   }
 
   if (activeModule === "employees") {

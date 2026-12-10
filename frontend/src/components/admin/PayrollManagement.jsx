@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { showToast } from "../../utils/showToast";
 import {
   approvePayrollRun,
@@ -75,8 +75,9 @@ export default function PayrollManagement({
     amount: "",
     reason: "",
   });
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
+  const latestPeriodRequest = useRef(0);
 
   const activeEmployees = useMemo(
     () =>
@@ -95,28 +96,35 @@ export default function PayrollManagement({
     [components]
   );
 
-  const refreshPeriod = useCallback(async () => {
-    setLoading(true);
-    try {
-      const [runData, adjustmentData] = await Promise.all([
-        listPayrollRuns(year),
-        listPayrollAdjustments(month, year),
-      ]);
-      setRuns(runData.runs ?? []);
-      setAdjustments(adjustmentData.adjustments ?? []);
-    } catch (requestError) {
-      showToast({
-        tone: "error",
-        title: "Could not load payroll information",
-        text: requestError.message || "Could not load payroll information.",
+  const refreshPeriod = useCallback(() => {
+    const request = ++latestPeriodRequest.current;
+    return Promise.all([
+      listPayrollRuns(year),
+      listPayrollAdjustments(month, year),
+    ])
+      .then(([runData, adjustmentData]) => {
+        if (request !== latestPeriodRequest.current) return;
+        setRuns(runData.runs ?? []);
+        setAdjustments(adjustmentData.adjustments ?? []);
+      })
+      .catch((requestError) => {
+        if (request !== latestPeriodRequest.current) return;
+        showToast({
+          tone: "error",
+          title: "Could not load payroll information",
+          text: requestError.message || "Could not load payroll information.",
+        });
+      })
+      .finally(() => {
+        if (request === latestPeriodRequest.current) setLoading(false);
       });
-    } finally {
-      setLoading(false);
-    }
   }, [month, year]);
 
   useEffect(() => {
     refreshPeriod();
+    return () => {
+      latestPeriodRequest.current += 1;
+    };
   }, [refreshPeriod]);
 
   useEffect(() => {
@@ -133,14 +141,9 @@ export default function PayrollManagement({
   }, [canManage]);
 
   useEffect(() => {
-    if (!selectedEmployeeId) {
-      setSalaryAmounts({});
-      setSalaryLoading(false);
-      return undefined;
-    }
+    if (!selectedEmployeeId) return undefined;
 
     let cancelled = false;
-    setSalaryLoading(true);
     getEmployeeSalaryComponents(selectedEmployeeId)
       .then((data) => {
         if (cancelled) return;
@@ -429,7 +432,10 @@ export default function PayrollManagement({
             <select
               className={`${inputClass} mt-1 min-w-36`}
               value={month}
-              onChange={(event) => setMonth(event.target.value)}
+              onChange={(event) => {
+                setLoading(true);
+                setMonth(event.target.value);
+              }}
             >
               {monthOptions.map((option) => (
                 <option key={option.value} value={option.value}>{option.label}</option>
@@ -444,10 +450,16 @@ export default function PayrollManagement({
               min="2000"
               max="2100"
               value={year}
-              onChange={(event) => setYear(event.target.value)}
+              onChange={(event) => {
+                setLoading(true);
+                setYear(event.target.value);
+              }}
             />
           </label>
-          <button type="button" className={buttonClass} onClick={refreshPeriod} disabled={loading || busy}>
+          <button type="button" className={buttonClass} onClick={() => {
+            setLoading(true);
+            refreshPeriod();
+          }} disabled={loading || busy}>
             Refresh
           </button>
         </div>
@@ -665,7 +677,12 @@ export default function PayrollManagement({
             <p className="mt-1 text-sm text-slate-500">Set monthly amounts for the selected employee. A saved scale replaces their previous active scale from the effective month.</p>
             <div className="mt-4 grid gap-4 sm:grid-cols-2">
               <label className="text-sm font-medium text-slate-700">Employee
-                <select className={`${inputClass} mt-1`} value={selectedEmployeeId} onChange={(event) => setSelectedEmployeeId(event.target.value)} required>
+                <select className={`${inputClass} mt-1`} value={selectedEmployeeId} onChange={(event) => {
+                  const employeeId = event.target.value;
+                  setSelectedEmployeeId(employeeId);
+                  setSalaryAmounts({});
+                  setSalaryLoading(Boolean(employeeId));
+                }} required>
                   <option value="">Choose an employee</option>
                   {activeEmployees.map((employee) => (
                     <option key={employee.employee_id} value={employee.employee_id}>{employee.name} · {employee.employee_number}</option>
@@ -673,7 +690,10 @@ export default function PayrollManagement({
                 </select>
               </label>
               <label className="text-sm font-medium text-slate-700">Effective from
-                <input className={`${inputClass} mt-1`} type="month" value={effectiveFrom.slice(0, 7)} onChange={(event) => setEffectiveFrom(`${event.target.value}-01`)} required />
+                <input className={`${inputClass} mt-1`} type="month" value={effectiveFrom.slice(0, 7)} onChange={(event) => {
+                  setEffectiveFrom(`${event.target.value}-01`);
+                  setSalaryLoading(Boolean(selectedEmployeeId));
+                }} required />
               </label>
             </div>
             {salaryLoading ? (

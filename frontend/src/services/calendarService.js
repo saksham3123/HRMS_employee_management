@@ -6,7 +6,7 @@ import { apiRequest } from "./api";
 export const getCalendar = (from, to) =>
   apiRequest(`/calendar?from=${from}&to=${to}`);
 
-// Admin only.
+// Signed-in users manage their own entries; visibility controls broadcasts.
 export const createCalendarEvent = (event) =>
   apiRequest("/calendar/events", {
     method: "POST",

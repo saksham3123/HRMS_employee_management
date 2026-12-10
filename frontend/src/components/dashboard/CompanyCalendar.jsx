@@ -4,6 +4,8 @@ import dayGridPlugin from "@fullcalendar/daygrid";
 import interactionPlugin from "@fullcalendar/interaction";
 import Modal from "../common/Modal";
 import { confirmAction } from "../../utils/confirmAction";
+import { showToast } from "../../utils/showToast";
+import { createAnnouncement } from "../../services/announcementService";
 import {
   createCalendarEvent,
   deleteCalendarEvent,
@@ -12,11 +14,7 @@ import {
 } from "../../services/calendarService";
 import "./CompanyCalendar.css";
 
-// Company calendar on the dashboard overview, for everyone.
-// Left: FullCalendar month view (public holidays, company holidays, events).
-// Right: what's on the selected day, and what's coming up.
-// Admins can add (click a day, or drag across several), edit and delete
-// company events; public holidays come from the server and can't be changed.
+// Full-page planner: events stay private unless their author broadcasts them.
 
 const UPCOMING_DAYS = 60;
 
@@ -36,8 +34,7 @@ const shortDay = (key) => formatDay(key, { day: "numeric", month: "short" });
 const rangeLabel = (item) =>
   item.end && item.end !== item.start ? `${shortDay(item.start)} – ${shortDay(item.end)}` : shortDay(item.start);
 
-// Holidays and events in one shape: { key, kind, title, start, end, event? }
-// kind: "public" (national holiday) | "company-holiday" | "event"
+// Holidays and scheduled items in one shape: { key, kind, title, start, end, event? }
 const toItems = (data) => [
   ...(data?.holidays ?? []).map((h) => ({
     key: `h${h.id}`,
@@ -48,10 +45,13 @@ const toItems = (data) => [
   })),
   ...(data?.events ?? []).map((e) => ({
     key: `e${e.id}`,
-    kind: e.is_holiday ? "company-holiday" : "event",
+    kind: e.is_holiday ? "company-holiday" : e.visibility === "company" ? "broadcast" : "event",
     title: e.title,
     start: e.start_date,
     end: e.end_date,
+    startTime: e.start_time,
+    endTime: e.end_time,
+    eventType: e.event_type,
     event: e,
   })),
 ];
@@ -63,6 +63,7 @@ const KIND_STYLE = {
   public: { dot: "bg-red-500", chip: "bg-red-50 text-red-700", label: "Public holiday" },
   "company-holiday": { dot: "bg-amber-500", chip: "bg-amber-50 text-amber-700", label: "Company holiday" },
   event: { dot: "bg-blue-600", chip: "bg-slate-100 text-slate-700", label: "Event" },
+  broadcast: { dot: "bg-violet-500", chip: "bg-violet-50 text-violet-700", label: "Shared with everyone" },
 };
 
 // Our items -> FullCalendar events. FullCalendar's all-day `end` is
@@ -71,30 +72,38 @@ const toCalendarEvents = (items) =>
   items.map((item) => ({
     id: item.key,
     title: item.title,
-    start: item.start,
-    end: toKey(addDays(fromKey(item.end), 1)),
-    allDay: true,
-    classNames: [`pd-fc-${item.kind}`],
+    start: item.startTime ? `${item.start}T${item.startTime}:00` : item.start,
+    end: item.endTime ? `${item.end}T${item.endTime}:00` : toKey(addDays(fromKey(item.end), 1)),
+    allDay: !item.startTime,
+    classNames: [`pd-fc-${item.kind}`, item.eventType ? `pd-fc-type-${item.eventType}` : ""],
   }));
 
 // Loads a date range; returns { items, loading, error, reload }.
 function useCalendarRange(from, to) {
   const [state, setState] = useState({ range: null, data: null, error: "" });
+  const latestRequest = useRef(0);
 
-  const load = useCallback(async () => {
+  const load = useCallback(() => {
     if (!from || !to) return;
-    try {
-      const data = await getCalendar(from, to);
-      setState({ range: `${from}|${to}`, data, error: "" });
-    } catch (error) {
-      setState({ range: `${from}|${to}`, data: null, error: error.message || "Couldn't load the calendar." });
-    }
+    const request = ++latestRequest.current;
+    const range = `${from}|${to}`;
+    return getCalendar(from, to).then(
+      (data) => {
+        if (request === latestRequest.current) setState({ range, data, error: "" });
+      },
+      (error) => {
+        if (request === latestRequest.current) {
+          setState({ range, data: null, error: error.message || "Couldn't load the calendar." });
+        }
+      }
+    );
   }, [from, to]);
 
   useEffect(() => {
-    // load() only sets state after the request settles.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     load();
+    return () => {
+      latestRequest.current += 1;
+    };
   }, [load]);
 
   const current = state.range === `${from}|${to}`;
@@ -108,7 +117,7 @@ function useCalendarRange(from, to) {
 }
 
 export default function CompanyCalendar({ user }) {
-  const isAdmin = user?.role === "admin";
+  const canAnnounce = ["hr", "manager"].includes(user?.role);
   const todayKey = toKey(new Date());
   const calendarRef = useRef(null);
 
@@ -117,7 +126,7 @@ export default function CompanyCalendar({ user }) {
   const [selected, setSelected] = useState(todayKey);
   // null = closed; { event } = editing; { date, endDate } = adding.
   const [editing, setEditing] = useState(null);
-  const [actionError, setActionError] = useState("");
+  const [announcementOpen, setAnnouncementOpen] = useState(false);
 
   const grid = useCalendarRange(visible.from, visible.to);
   const upcoming = useCalendarRange(todayKey, toKey(addDays(new Date(), UPCOMING_DAYS)));
@@ -136,48 +145,48 @@ export default function CompanyCalendar({ user }) {
   const handleDelete = async (event) => {
     const ok = await confirmAction({
       title: "Delete this event?",
-      text: `"${event.title}" will be removed from everyone's calendar.`,
+      text: event.visibility === "company" ? `"${event.title}" will be removed from everyone's calendar.` : `"${event.title}" will be removed from your planner.`,
       confirmText: "Delete",
       tone: "danger",
     });
     if (!ok) return;
-    setActionError("");
     try {
       await deleteCalendarEvent(event.id);
+      showToast({ title: "Event deleted" });
       reloadAll();
     } catch (error) {
-      setActionError(error.message || "Couldn't delete the event.");
+      showToast({ tone: "error", title: "Couldn't delete the event", text: error.message });
     }
   };
 
   const selectedItems = onDay(grid.items, selected);
+  const selectedTimed = selectedItems.filter((item) => item.startTime && item.event);
+  const selectedAllDay = selectedItems.filter((item) => !item.startTime);
   const comingUp = upcoming.items
     .filter((item) => item.end >= todayKey)
     .sort((a, b) => a.start.localeCompare(b.start))
     .slice(0, 5);
 
   return (
-    <section
-      className="dashq-content-panel dashq-overview-panel col-span-full"
-      aria-label="Company calendar"
-    >
-      <div className="dashq-overview-panel-heading">
-        <h2>Company calendar</h2>
-        {isAdmin && (
-          <button
-            type="button"
-            onClick={() => setEditing({ date: selected })}
-            className="rounded-lg bg-slate-900 px-3 py-1.5 text-sm font-semibold text-white hover:bg-slate-800"
-          >
-            <i className="bi bi-plus-lg mr-1" aria-hidden="true" />
-            Add event
-          </button>
-        )}
+    <section className="space-y-6" aria-label="Calendar and planner">
+      <div className="pd-calendar-toolbar">
+        <p><i className="bi bi-lock" aria-hidden="true" /> Your planner is private unless you broadcast an event.</p>
+        <div className="pd-calendar-toolbar-actions">
+        {canAnnounce && <button type="button" onClick={() => setAnnouncementOpen(true)} className="rounded-lg border border-slate-300 px-4 py-2 font-semibold text-slate-700 hover:bg-slate-50"><i className="bi bi-megaphone mr-2" aria-hidden="true" />Post announcement</button>}
+        <button
+          type="button"
+          onClick={() => setEditing({ date: selected })}
+          className="rounded-lg bg-slate-900 px-4 py-2 font-semibold text-white hover:bg-slate-800"
+        >
+          <i className="bi bi-plus-lg mr-1" aria-hidden="true" />
+          Add event
+        </button>
+        </div>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
         {/* ---------- Left: FullCalendar month view ---------- */}
-        <div className={`pd-fc min-w-0 ${grid.loading ? "is-loading" : ""}`}>
+        <div className={`pd-fc pd-calendar-month-panel min-w-0 ${grid.loading ? "is-loading" : ""}`}>
           <FullCalendar
             ref={calendarRef}
             plugins={[dayGridPlugin, interactionPlugin]}
@@ -196,7 +205,7 @@ export default function CompanyCalendar({ user }) {
             dateClick={(info) => setSelected(info.dateStr)}
             eventClick={(info) => setSelected(toKey(info.event.start))}
             // Admins drag across days to add an event over that range.
-            selectable={isAdmin}
+            selectable
             selectMinDistance={5}
             select={(info) => {
               calendarRef.current?.getApi().unselect();
@@ -212,7 +221,7 @@ export default function CompanyCalendar({ user }) {
                 {style.label}
               </span>
             ))}
-            {isAdmin && <span>Tip: drag across days to add a longer event.</span>}
+            <span>Tip: drag across days to add a longer event.</span>
           </div>
 
           {grid.error && (
@@ -223,79 +232,65 @@ export default function CompanyCalendar({ user }) {
               </button>
             </div>
           )}
+
+          <section className="pd-calendar-upcoming" aria-labelledby="pd-calendar-upcoming-title">
+            <h3 id="pd-calendar-upcoming-title">Upcoming events</h3>
+            {upcoming.loading ? (
+              <p className="dashq-overview-muted mt-2">Loading…</p>
+            ) : upcoming.error ? (
+              <p className="mt-2 text-sm text-red-700">{upcoming.error}</p>
+            ) : comingUp.length === 0 ? (
+              <p className="mt-2 text-sm text-slate-500">Nothing in the next {UPCOMING_DAYS} days.</p>
+            ) : (
+              <ul className="mt-2 divide-y divide-slate-200">
+                {comingUp.map((item) => (
+                  <li key={item.key}>
+                    <button
+                      type="button"
+                      onClick={() => selectDay(item.start < todayKey ? todayKey : item.start)}
+                      className="flex w-full items-center gap-3 py-2 text-left text-sm hover:bg-slate-50"
+                    >
+                      <span className={`h-2 w-2 shrink-0 rounded-full ${KIND_STYLE[item.kind].dot}`} aria-hidden="true" />
+                      <span className="w-32 shrink-0 whitespace-nowrap text-slate-500">{rangeLabel(item)}</span>
+                      <span className="min-w-0 truncate font-medium text-slate-800">{item.title}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
         </div>
 
-        {/* ---------- Right: selected day + coming up ---------- */}
-        <div className="min-w-0 lg:border-l lg:border-slate-200 lg:pl-6">
-          <h3 className="text-sm font-semibold text-slate-900">{longDay(selected)}</h3>
+        {/* ---------- Right: full 24-hour daily plan ---------- */}
+        <div className="pd-calendar-day-panel min-w-0">
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <h3 className="text-sm font-semibold text-slate-900">24-hour planner</h3>
+              <p className="mt-1 text-sm text-slate-500">{longDay(selected)}</p>
+            </div>
+            <button type="button" onClick={() => setEditing({ date: selected })} className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">Add to day</button>
+          </div>
 
-          {actionError && (
-            <p role="alert" className="mt-2 rounded-lg bg-red-50 p-2 text-sm text-red-700">
-              {actionError}
-            </p>
+          {grid.loading && selectedItems.length === 0 ? <p className="dashq-overview-muted mt-3">Loading…</p> : (
+            <div className="pd-day-plan mt-3" aria-label={`24-hour schedule for ${longDay(selected)}`}>
+              {selectedAllDay.length > 0 && <div className="pd-day-plan-allday"><strong>All day</strong>{selectedAllDay.map((item) => <DayItem key={item.key} item={item} canEdit={item.kind !== "public" && item.event?.is_mine} onEdit={() => setEditing({ event: item.event })} onDelete={() => handleDelete(item.event)} />)}</div>}
+              {Array.from({ length: 24 }, (_, hour) => {
+                const hourEvents = selectedTimed.filter((item) => Number(item.startTime.slice(0, 2)) === hour).sort((a, b) => a.startTime.localeCompare(b.startTime));
+                return <div className="pd-day-plan-hour" key={hour}><time>{`${String(hour).padStart(2, "0")}:00`}</time><div className="pd-day-plan-items">{hourEvents.map((item) => <article className={`pd-day-plan-event is-${item.eventType}${item.event.visibility === "company" ? " is-broadcast" : ""}`} key={item.key}><div><strong>{item.title}</strong><span>{item.eventType} · {item.startTime}–{item.endTime}{item.event.visibility === "company" ? " · Everyone" : ""}</span>{item.event.description && <p>{item.event.description}</p>}</div>{item.event.is_mine && <div className="pd-day-plan-actions"><button type="button" aria-label={`Edit ${item.title}`} onClick={() => setEditing({ event: item.event })}><i className="bi bi-pencil" aria-hidden="true" /></button><button type="button" aria-label={`Delete ${item.title}`} onClick={() => handleDelete(item.event)}><i className="bi bi-trash" aria-hidden="true" /></button></div>}</article>)}</div></div>;
+              })}
+            </div>
           )}
 
-          {grid.loading && selectedItems.length === 0 ? (
-            <p className="dashq-overview-muted mt-2">Loading…</p>
-          ) : selectedItems.length === 0 ? (
-            <p className="mt-2 text-sm text-slate-500">
-              Nothing on this day.
-              {isAdmin && (
-                <>
-                  {" "}
-                  <button type="button" className="dashq-text-link" onClick={() => setEditing({ date: selected })}>
-                    Add an event
-                  </button>
-                </>
-              )}
-            </p>
-          ) : (
-            <ul className="mt-2 space-y-2">
-              {selectedItems.map((item) => (
-                <DayItem
-                  key={item.key}
-                  item={item}
-                  canEdit={isAdmin && item.kind !== "public"}
-                  onEdit={() => setEditing({ event: item.event })}
-                  onDelete={() => handleDelete(item.event)}
-                />
-              ))}
-            </ul>
-          )}
-
-          <h3 className="mt-6 text-sm font-semibold text-slate-900">Coming up</h3>
-          {upcoming.loading ? (
-            <p className="dashq-overview-muted mt-2">Loading…</p>
-          ) : upcoming.error ? (
-            <p className="mt-2 text-sm text-red-700">{upcoming.error}</p>
-          ) : comingUp.length === 0 ? (
-            <p className="mt-2 text-sm text-slate-500">Nothing in the next {UPCOMING_DAYS} days.</p>
-          ) : (
-            <ul className="mt-2 divide-y divide-slate-200">
-              {comingUp.map((item) => (
-                <li key={item.key}>
-                  <button
-                    type="button"
-                    onClick={() => selectDay(item.start < todayKey ? todayKey : item.start)}
-                    className="flex w-full items-center gap-3 py-2 text-left text-sm hover:bg-slate-50"
-                  >
-                    <span className={`h-2 w-2 shrink-0 rounded-full ${KIND_STYLE[item.kind].dot}`} aria-hidden="true" />
-                    <span className="w-32 shrink-0 whitespace-nowrap text-slate-500">{rangeLabel(item)}</span>
-                    <span className="min-w-0 truncate font-medium text-slate-800">{item.title}</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
         </div>
       </div>
 
-      {isAdmin && (
+      {editing !== null && (
         <Modal
           open={editing !== null}
           title={editing?.event ? "Edit event" : "Add event"}
-          description="Everyone in your company will see it on their calendar."
+          description="Events are private to you unless you choose to broadcast them."
           onClose={() => setEditing(null)}
+          size="lg"
         >
           {editing && (
             <EventForm
@@ -304,6 +299,7 @@ export default function CompanyCalendar({ user }) {
               event={editing.event}
               date={editing.date}
               endDate={editing.endDate}
+              canAnnounce={canAnnounce}
               onCancel={() => setEditing(null)}
               onSaved={(savedEvent) => {
                 setEditing(null);
@@ -314,6 +310,8 @@ export default function CompanyCalendar({ user }) {
           )}
         </Modal>
       )}
+
+      {canAnnounce && <Modal open={announcementOpen} title="Post an announcement" description="Everyone in your company will see this on their dashboard overview." onClose={() => setAnnouncementOpen(false)}><AnnouncementForm onCancel={() => setAnnouncementOpen(false)} onSaved={() => setAnnouncementOpen(false)} /></Modal>}
     </section>
   );
 }
@@ -362,12 +360,17 @@ const inputClass =
   "w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100";
 
 // date / endDate: pre-filled range for a new event (a clicked day or a dragged range).
-function EventForm({ event, date, endDate: initialEnd, onCancel, onSaved }) {
+function EventForm({ event, date, endDate: initialEnd, canAnnounce, onCancel, onSaved }) {
   const [title, setTitle] = useState(event?.title ?? "");
   const [description, setDescription] = useState(event?.description ?? "");
   const [startDate, setStartDate] = useState(event?.start_date ?? date);
   const [endDate, setEndDate] = useState(event?.end_date ?? initialEnd ?? date);
   const [isHoliday, setIsHoliday] = useState(event?.is_holiday ?? false);
+  const [visibility, setVisibility] = useState(event?.visibility ?? "personal");
+  const [eventType, setEventType] = useState(event?.event_type ?? "event");
+  const [allDay, setAllDay] = useState(event ? !event.start_time : Boolean(initialEnd && initialEnd !== date));
+  const [startTime, setStartTime] = useState(event?.start_time ?? "09:00");
+  const [endTime, setEndTime] = useState(event?.end_time ?? "10:00");
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
 
@@ -378,6 +381,8 @@ function EventForm({ event, date, endDate: initialEnd, onCancel, onSaved }) {
     if (!title.trim()) return setError("Give the event a title.");
     if (!startDate) return setError("Choose a start date.");
     if (endDate && endDate < startDate) return setError("The end date can't be before the start date.");
+    if (!allDay && endDate !== startDate) return setError("Timed entries must start and end on the same day. Choose all day for a date range.");
+    if (!allDay && endTime <= startTime) return setError("End time must be later than start time.");
 
     const body = {
       title: title.trim(),
@@ -385,21 +390,26 @@ function EventForm({ event, date, endDate: initialEnd, onCancel, onSaved }) {
       start_date: startDate,
       end_date: endDate || startDate,
       is_holiday: isHoliday,
+      visibility,
+      event_type: eventType,
+      start_time: allDay ? null : startTime,
+      end_time: allDay ? null : endTime,
     };
 
     setSaving(true);
     try {
       const data = event ? await updateCalendarEvent(event.id, body) : await createCalendarEvent(body);
+      showToast({ title: visibility === "company" ? "Event broadcast to everyone" : event ? "Event updated" : "Private event added" });
       onSaved(data.event);
     } catch (err) {
-      setError(err.message || "Couldn't save the event.");
+      showToast({ tone: "error", title: "Couldn't save the event", text: err.message });
       setSaving(false);
     }
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
-      <div>
+    <form onSubmit={handleSubmit} className="pd-calendar-form">
+      <div className="pd-calendar-form-title">
         <label htmlFor="event-title" className="mb-1 block text-sm font-medium text-slate-700">
           Title
         </label>
@@ -414,7 +424,7 @@ function EventForm({ event, date, endDate: initialEnd, onCancel, onSaved }) {
         />
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="pd-calendar-form-dates">
         <div>
           <label htmlFor="event-start" className="mb-1 block text-sm font-medium text-slate-700">
             Start date
@@ -448,7 +458,31 @@ function EventForm({ event, date, endDate: initialEnd, onCancel, onSaved }) {
         </div>
       </div>
 
-      <div>
+      <section className="pd-calendar-form-schedule" aria-label="Schedule details">
+        <div className="pd-calendar-form-schedule-head">
+          <div>
+            <h3>Schedule</h3>
+            <p>{allDay ? "This item will appear at the top of the selected day." : "Choose the hours for the 24-hour planner."}</p>
+          </div>
+          <label className="pd-calendar-all-day">
+            <input type="checkbox" checked={allDay} disabled={isHoliday} onChange={(e) => setAllDay(e.target.checked)} />
+            <span>All day</span>
+          </label>
+        </div>
+        {!allDay && <div className="pd-calendar-form-times">
+          <div><label htmlFor="event-start-time" className="mb-1 block text-sm font-medium text-slate-700">Start time</label><input id="event-start-time" type="time" value={startTime} onChange={(e) => setStartTime(e.target.value)} required className={inputClass} /></div>
+          <div><label htmlFor="event-end-time" className="mb-1 block text-sm font-medium text-slate-700">End time</label><input id="event-end-time" type="time" value={endTime} onChange={(e) => setEndTime(e.target.value)} required className={inputClass} /></div>
+        </div>}
+      </section>
+
+      <div className="pd-calendar-form-meta">
+        <div>
+          <label htmlFor="event-type" className="mb-1 block text-sm font-medium text-slate-700">Type</label>
+          <select id="event-type" value={eventType} onChange={(e) => setEventType(e.target.value)} className={inputClass}>
+            <option value="event">Event</option><option value="meeting">Meeting</option><option value="reminder">Reminder</option>
+          </select>
+        </div>
+        <div className="pd-calendar-form-description">
         <label htmlFor="event-description" className="mb-1 block text-sm font-medium text-slate-700">
           Description (optional)
         </label>
@@ -461,20 +495,34 @@ function EventForm({ event, date, endDate: initialEnd, onCancel, onSaved }) {
           placeholder="Where, what to bring…"
           className={inputClass}
         />
+        </div>
       </div>
 
-      <label className="flex items-start gap-2 rounded-lg border border-slate-200 p-3 text-sm">
+      <div className="pd-calendar-form-sharing">
+      <label className="pd-calendar-choice">
+        <input type="checkbox" checked={visibility === "company"} onChange={(e) => { setVisibility(e.target.checked ? "company" : "personal"); if (!e.target.checked) setIsHoliday(false); }} className="mt-0.5" />
+        <span>
+          <span className="pd-calendar-choice-title">Broadcast to everyone</span>
+          <span className="pd-calendar-choice-note">Add this event to every calendar in your company.</span>
+        </span>
+      </label>
+
+      {canAnnounce && visibility === "company" && <label className="pd-calendar-choice">
         <input
           type="checkbox"
           checked={isHoliday}
-          onChange={(e) => setIsHoliday(e.target.checked)}
+          onChange={(e) => {
+            setIsHoliday(e.target.checked);
+            if (e.target.checked) setAllDay(true);
+          }}
           className="mt-0.5"
         />
         <span>
-          <span className="font-medium text-slate-800">Company holiday</span>
-          <span className="block text-slate-500">The office is closed on these days.</span>
+          <span className="pd-calendar-choice-title">Company holiday</span>
+          <span className="pd-calendar-choice-note">The office is closed on these days.</span>
         </span>
-      </label>
+      </label>}
+      </div>
 
       {error && (
         <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">
@@ -482,7 +530,7 @@ function EventForm({ event, date, endDate: initialEnd, onCancel, onSaved }) {
         </p>
       )}
 
-      <div className="flex justify-end gap-3">
+      <div className="pd-calendar-form-actions">
         <button
           type="button"
           onClick={onCancel}
@@ -498,6 +546,46 @@ function EventForm({ event, date, endDate: initialEnd, onCancel, onSaved }) {
         >
           {saving ? "Saving…" : event ? "Save changes" : "Add event"}
         </button>
+      </div>
+    </form>
+  );
+}
+
+function AnnouncementForm({ onCancel, onSaved }) {
+  const [title, setTitle] = useState("");
+  const [body, setBody] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+
+  const submit = async (event) => {
+    event.preventDefault();
+    setSaving(true);
+    setError("");
+    try {
+      await createAnnouncement({ title, body });
+      showToast({ title: "Announcement posted" });
+      onSaved();
+    } catch (err) {
+      setError(err.message || "Couldn't post the announcement.");
+      showToast({ tone: "error", title: "Couldn't post the announcement", text: err.message });
+      setSaving(false);
+    }
+  };
+
+  return (
+    <form onSubmit={submit} className="space-y-4">
+      <div>
+        <label htmlFor="announcement-title" className="mb-1 block text-sm font-medium">Title</label>
+        <input id="announcement-title" className={inputClass} value={title} onChange={(e) => setTitle(e.target.value)} maxLength={150} required />
+      </div>
+      <div>
+        <label htmlFor="announcement-body" className="mb-1 block text-sm font-medium">Message</label>
+        <textarea id="announcement-body" className={inputClass} value={body} onChange={(e) => setBody(e.target.value)} rows={5} maxLength={3000} required />
+      </div>
+      {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
+      <div className="flex justify-end gap-3">
+        <button type="button" onClick={onCancel} disabled={saving} className="rounded-lg border px-4 py-2 font-semibold">Cancel</button>
+        <button type="submit" disabled={saving} className="rounded-lg bg-slate-900 px-4 py-2 font-semibold text-white disabled:opacity-60">{saving ? "Posting…" : "Post announcement"}</button>
       </div>
     </form>
   );

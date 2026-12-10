@@ -18,6 +18,13 @@ export const dashboardModules = [
     canAccess: () => true,
   },
   {
+    key: "calendar",
+    title: "Calendar",
+    description: "Your schedule, company events and announcements.",
+    icon: "bi-calendar3",
+    canAccess: () => true,
+  },
+  {
     key: "team",
     title: "My Team",
     description: "Everyone in the departments you manage.",

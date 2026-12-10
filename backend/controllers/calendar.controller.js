@@ -25,24 +25,34 @@ const formatEvent = (event) => ({
     id: event.id,
     title: event.title,
     description: event.description,
+    event_type: event.event_type,
     start_date: toDateString(event.start_date),
     end_date: toDateString(event.end_date),
+    start_time: event.start_time,
+    end_time: event.end_time,
     is_holiday: event.is_holiday,
+    visibility: event.visibility,
     created_by_name: event.creator?.name ?? null,
+    is_mine: event.created_by === event.requester_id,
 });
 
 const EVENT_SELECT = {
     id: true,
     title: true,
     description: true,
+    event_type: true,
     start_date: true,
     end_date: true,
+    start_time: true,
+    end_time: true,
     is_holiday: true,
+    visibility: true,
+    created_by: true,
     creator: { select: { name: true } },
 };
 
 // Checks the body of a create or update. Returns { data } or { error }.
-const readEventBody = (body) => {
+const readEventBody = (body, existingVisibility = "personal") => {
     const title = typeof body?.title === "string" ? body.title.trim() : "";
     const description =
         typeof body?.description === "string" && body.description.trim() ? body.description.trim() : null;
@@ -64,14 +74,44 @@ const readEventBody = (body) => {
     if (body?.is_holiday !== undefined && typeof body.is_holiday !== "boolean") {
         return { error: "is_holiday must be true or false" };
     }
+    const visibility = body?.visibility ?? existingVisibility;
+    if (!["personal", "company"].includes(visibility)) {
+        return { error: "visibility must be personal or company" };
+    }
+    const eventType = body?.event_type ?? "event";
+    if (!["event", "meeting", "reminder"].includes(eventType)) {
+        return { error: "Choose event, meeting, or reminder" };
+    }
+    const startTime = body?.start_time || null;
+    const endTime = body?.end_time || null;
+    const timePattern = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
+    if ((startTime === null) !== (endTime === null)) {
+        return { error: "Choose both a start and end time, or mark it as all day" };
+    }
+    if (startTime && (!timePattern.test(startTime) || !timePattern.test(endTime))) {
+        return { error: "Times must use 24-hour HH:mm format" };
+    }
+    if (startTime && end.getTime() !== start.getTime()) {
+        return { error: "Timed events must start and end on the same date" };
+    }
+    if (startTime && endTime <= startTime) {
+        return { error: "End time must be later than start time" };
+    }
+    if (body?.is_holiday && startTime) {
+        return { error: "Company holidays must be all-day entries" };
+    }
 
     return {
         data: {
             title,
             description,
+            event_type: eventType,
             start_date: start,
             end_date: end,
+            start_time: startTime,
+            end_time: endTime,
             is_holiday: body?.is_holiday ?? false,
+            visibility,
         },
     };
 };
@@ -106,8 +146,16 @@ export const getCalendar = async (req, res) => {
             }),
             // req.db only sees this company's rows. An event overlaps the
             // range if it starts before the range ends and ends after it starts.
+            // Personal rows are only returned to their creator.
             req.db.calendar_events.findMany({
-                where: { start_date: { lte: to }, end_date: { gte: from } },
+                where: {
+                    start_date: { lte: to },
+                    end_date: { gte: from },
+                    OR: [
+                        { visibility: "company" },
+                        { visibility: "personal", created_by: req.user.userId },
+                    ],
+                },
                 orderBy: [{ start_date: "asc" }, { id: "asc" }],
                 select: EVENT_SELECT,
             }),
@@ -115,7 +163,7 @@ export const getCalendar = async (req, res) => {
 
         return res.status(200).json({
             holidays: holidays.map((h) => ({ id: h.id, date: toDateString(h.date), name: h.name })),
-            events: events.map(formatEvent),
+            events: events.map((event) => formatEvent({ ...event, requester_id: req.user.userId })),
         });
     } catch (error) {
         console.error("Get calendar error:", error);
@@ -123,56 +171,75 @@ export const getCalendar = async (req, res) => {
     }
 };
 
-// POST /api/calendar/events   (admin)
+// POST /api/calendar/events (any signed-in user; personal by default)
 export const createCalendarEvent = async (req, res) => {
     try {
         const { data, error } = readEventBody(req.body);
         if (error) return res.status(400).json({ message: error });
+
+        if (data.is_holiday && (data.visibility !== "company" || !["hr", "manager"].includes(req.user.role))) {
+            return res.status(403).json({ message: "Only HR or managers can broadcast a company holiday" });
+        }
 
         const event = await req.db.calendar_events.create({
             data: { ...data, created_by: req.user.userId },
             select: EVENT_SELECT,
         });
 
-        return res.status(201).json({ message: "Event added", event: formatEvent(event) });
+        return res.status(201).json({
+            message: "Event added",
+            event: formatEvent({ ...event, requester_id: req.user.userId }),
+        });
     } catch (error) {
         console.error("Create calendar event error:", error);
         return res.status(500).json({ message: "Couldn't add the event" });
     }
 };
 
-// PUT /api/calendar/events/:id   (admin)
+// PUT /api/calendar/events/:id (creator only)
 export const updateCalendarEvent = async (req, res) => {
     try {
         const id = readEventId(req);
         if (!id) return res.status(404).json({ message: "Event not found" });
 
-        const { data, error } = readEventBody(req.body);
+        const existing = await req.db.calendar_events.findFirst({ where: { id, created_by: req.user.userId } });
+        if (!existing) return res.status(404).json({ message: "Event not found" });
+        const { data, error } = readEventBody(req.body, existing.visibility);
         if (error) return res.status(400).json({ message: error });
+        if (data.is_holiday && (data.visibility !== "company" || !["hr", "manager"].includes(req.user.role))) {
+            return res.status(403).json({ message: "Only HR or managers can broadcast a company holiday" });
+        }
 
-        // updateMany through req.db: matches nothing (count 0) if the id
-        // belongs to another company, instead of changing it.
+        // Shared events are still editable only by the person who created them.
         const result = await req.db.calendar_events.updateMany({
-            where: { id },
+            where: {
+                id,
+                created_by: req.user.userId,
+            },
             data: { ...data, updated_at: new Date() },
         });
         if (result.count === 0) return res.status(404).json({ message: "Event not found" });
 
         const event = await req.db.calendar_events.findFirst({ where: { id }, select: EVENT_SELECT });
-        return res.status(200).json({ message: "Event updated", event: formatEvent(event) });
+        return res.status(200).json({ message: "Event updated", event: formatEvent({ ...event, requester_id: req.user.userId }) });
     } catch (error) {
         console.error("Update calendar event error:", error);
         return res.status(500).json({ message: "Couldn't update the event" });
     }
 };
 
-// DELETE /api/calendar/events/:id   (admin)
+// DELETE /api/calendar/events/:id (creator only)
 export const deleteCalendarEvent = async (req, res) => {
     try {
         const id = readEventId(req);
         if (!id) return res.status(404).json({ message: "Event not found" });
 
-        const result = await req.db.calendar_events.deleteMany({ where: { id } });
+        const result = await req.db.calendar_events.deleteMany({
+            where: {
+                id,
+                created_by: req.user.userId,
+            },
+        });
         if (result.count === 0) return res.status(404).json({ message: "Event not found" });
 
         return res.status(200).json({ message: "Event deleted" });

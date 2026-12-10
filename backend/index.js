@@ -13,6 +13,7 @@ import managerRoutes from "./routes/manager.route.js"
 import platformRoutes from "./routes/platform.route.js";
 import publicRoutes from "./routes/public.route.js";
 import calendarRoutes from "./routes/calendar.route.js";
+import announcementRoutes from "./routes/announcement.route.js";
 import leaveActionRoutes from "./routes/leaveAction.route.js";
 import { verifyMailer } from "./config/mailer.js";
 
@@ -43,6 +44,7 @@ app.use("/api/manager", managerRoutes);
 app.use("/api/platform", platformRoutes);
 app.use("/api/public", publicRoutes);
 app.use("/api/calendar", calendarRoutes);
+app.use("/api/announcements", announcementRoutes);
 // Approve/Reject links from leave emails (sign-in required, see the route).
 app.use("/api/leave-actions", leaveActionRoutes);
 
