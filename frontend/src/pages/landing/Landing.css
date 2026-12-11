@@ -83,6 +83,30 @@
     --pd-white: #fffdf0;
 }
 
+.pd-landing.pd-home {
+    --pd-paper: #faf9f6;
+    --pd-paper-2: #f1eee8;
+    --pd-ink: #11212d;
+    --pd-ink-2: #36495a;
+    --pd-rule: #dedad3;
+    --pd-white: #ffffff;
+}
+
+@supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+        .pd-home :is(.pd-features-intro, .pd-feature-list, .pd-role-list, .pd-plans-head, .pd-plan-grid, .pd-close) {
+            animation: pd-section-arrive linear both;
+            animation-timeline: view();
+            animation-range: entry 0% entry 45%;
+        }
+    }
+}
+
+@keyframes pd-section-arrive {
+    from { opacity: 0.72; transform: translateY(18px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
 .pd-home .pd-btn.is-dark,
 .pd-billing-theme .pd-btn.is-dark {
     background: var(--pd-orange);

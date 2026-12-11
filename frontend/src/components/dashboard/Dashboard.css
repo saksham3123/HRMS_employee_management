@@ -21,6 +21,48 @@ input[type="reset"],
     --hrms-sidebar: #fff
 }
 
+/* Light dashboard navigation uses the same navy identity as the product. */
+:root:not([data-theme="dark"]) .dashq-sidebar {
+    background: #11212d;
+    color: #f4f7f8;
+    border-color: #253745;
+}
+
+:root:not([data-theme="dark"]) .dashq-sidebar :is(.dashq-brand-light, .dashq-brand-org, .dashq-user-copy span, .dashq-logout, .dashq-nav-item) {
+    color: #c4d0d5;
+}
+
+:root:not([data-theme="dark"]) .dashq-sidebar .dashq-brand-mark {
+    background: #253d4c;
+    box-shadow: none;
+}
+
+:root:not([data-theme="dark"]) .dashq-sidebar .dashq-nav-item:is(:hover, .active) {
+    background: #314958;
+    color: #fff;
+}
+
+:root:not([data-theme="dark"]) .dashq-active-marker {
+    background: #e4edef;
+}
+
+:root:not([data-theme="dark"]) .dashq-sidebar-user {
+    border-color: #314958;
+}
+
+:root:not([data-theme="dark"]) .dashq-sidebar-bottom {
+    background: #1b303e;
+    border-color: #314958;
+}
+
+:root:not([data-theme="dark"]) .dashq-sidebar-bottom p {
+    color: #c4d0d5;
+}
+
+:root:not([data-theme="dark"]) .dashq-sidebar :is(.dashq-nav-item, .dashq-logout):focus-visible {
+    outline-color: #d5e5eb;
+}
+
 .dashq-shell {
     display: flex;
     min-height: 100vh;

@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import FullCalendar from "@fullcalendar/react";
+import timeGridPlugin from "@fullcalendar/timegrid";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { companyPath } from "../../utils/companyPath";
 import dayGridPlugin from "@fullcalendar/daygrid";
 import interactionPlugin from "@fullcalendar/interaction";
 import Modal from "../common/Modal";
@@ -29,7 +32,6 @@ const fromKey = (key) => {
 const addDays = (date, days) => new Date(date.getFullYear(), date.getMonth(), date.getDate() + days);
 
 const formatDay = (key, options) => fromKey(key).toLocaleDateString("en-IN", options);
-const longDay = (key) => formatDay(key, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
 const shortDay = (key) => formatDay(key, { day: "numeric", month: "short" });
 const rangeLabel = (item) =>
   item.end && item.end !== item.start ? `${shortDay(item.start)} – ${shortDay(item.end)}` : shortDay(item.start);
@@ -56,8 +58,14 @@ const toItems = (data) => [
   })),
 ];
 
-// "YYYY-MM-DD" strings compare correctly as text.
-const onDay = (items, key) => items.filter((item) => item.start <= key && item.end >= key);
+function slotDraft(start, end, allDay) {
+  const date = toKey(start);
+  if (allDay) return { date, allDay, endDate: end ? toKey(addDays(end, -1)) : date };
+  const minutes = start.getHours() * 60 + start.getMinutes();
+  const finish = end ? Math.min(1439, minutes + Math.round((end - start) / 60000)) : Math.min(1439, minutes + 60);
+  const clock = (m) => pad(Math.floor(m / 60)) + ":" + pad(m % 60);
+  return { date, startTime: clock(minutes), endTime: clock(finish) };
+}
 
 const KIND_STYLE = {
   public: { dot: "bg-red-500", chip: "bg-red-50 text-red-700", label: "Public holiday" },
@@ -116,20 +124,26 @@ function useCalendarRange(from, to) {
   };
 }
 
-export default function CompanyCalendar({ user }) {
+export default function CompanyCalendar({ user, planner = false }) {
   const canAnnounce = ["hr", "manager"].includes(user?.role);
   const todayKey = toKey(new Date());
+  const [params] = useSearchParams();
+  const navigate = useNavigate();
+  const openDayView = params.get("view") === "day" || window.innerWidth <= 640;
+  const requested = params.get("date");
+  const initialDate = requested && /^\d{4}-\d{2}-\d{2}$/.test(requested) && toKey(fromKey(requested)) === requested ? requested : todayKey;
+  const [detail, setDetail] = useState(null);
   const calendarRef = useRef(null);
 
   // The dates FullCalendar is showing (set by its datesSet callback).
   const [visible, setVisible] = useState({ from: null, to: null });
-  const [selected, setSelected] = useState(todayKey);
+  const [selected, setSelected] = useState(initialDate);
   // null = closed; { event } = editing; { date, endDate } = adding.
   const [editing, setEditing] = useState(null);
   const [announcementOpen, setAnnouncementOpen] = useState(false);
 
   const grid = useCalendarRange(visible.from, visible.to);
-  const upcoming = useCalendarRange(todayKey, toKey(addDays(new Date(), UPCOMING_DAYS)));
+  const upcoming = useCalendarRange(planner ? null : todayKey, toKey(addDays(new Date(), UPCOMING_DAYS)));
 
   const reloadAll = () => {
     grid.reload();
@@ -159,9 +173,6 @@ export default function CompanyCalendar({ user }) {
     }
   };
 
-  const selectedItems = onDay(grid.items, selected);
-  const selectedTimed = selectedItems.filter((item) => item.startTime && item.event);
-  const selectedAllDay = selectedItems.filter((item) => !item.startTime);
   const comingUp = upcoming.items
     .filter((item) => item.end >= todayKey)
     .sort((a, b) => a.start.localeCompare(b.start))
@@ -173,43 +184,65 @@ export default function CompanyCalendar({ user }) {
         <p><i className="bi bi-lock" aria-hidden="true" /> Your planner is private unless you broadcast an event.</p>
         <div className="pd-calendar-toolbar-actions">
         {canAnnounce && <button type="button" onClick={() => setAnnouncementOpen(true)} className="rounded-lg border border-slate-300 px-4 py-2 font-semibold text-slate-700 hover:bg-slate-50"><i className="bi bi-megaphone mr-2" aria-hidden="true" />Post announcement</button>}
-        <button
+        {planner ? <button
           type="button"
           onClick={() => setEditing({ date: selected })}
           className="rounded-lg bg-slate-900 px-4 py-2 font-semibold text-white hover:bg-slate-800"
         >
           <i className="bi bi-plus-lg mr-1" aria-hidden="true" />
           Add event
-        </button>
+        </button> : (
+          <Link className="pd-open-planner rounded-lg bg-slate-900 px-4 py-2 font-semibold text-white hover:bg-slate-800" to={companyPath(user, "/dashboard/planner?date=" + selected)}>
+            Open in Planner <i className="bi bi-arrow-right ms-1" aria-hidden="true" />
+          </Link>
+        )}
         </div>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
+      <div className="min-w-0">
         {/* ---------- Left: FullCalendar month view ---------- */}
         <div className={`pd-fc pd-calendar-month-panel min-w-0 ${grid.loading ? "is-loading" : ""}`}>
           <FullCalendar
             ref={calendarRef}
-            plugins={[dayGridPlugin, interactionPlugin]}
-            initialView="dayGridMonth"
+            plugins={[dayGridPlugin, timeGridPlugin, interactionPlugin]}
+            initialDate={initialDate}
+            initialView={planner ? (openDayView ? "timeGridDay" : "timeGridWeek") : "dayGridMonth"}
+            nowIndicator={planner}
+            slotEventOverlap={false}
+            scrollTime={pad(Math.max(0, new Date().getHours() - 1)) + ":00:00"}
+            slotLabelFormat={{ hour: "2-digit", minute: "2-digit", hour12: false }}
+            eventTimeFormat={{ hour: "2-digit", minute: "2-digit", hour12: false }}
             firstDay={1}
-            height="auto"
-            headerToolbar={{ left: "prev,next today", center: "title", right: "" }}
+            height={planner ? "clamp(430px, 68vh, 900px)" : "auto"}
+            headerToolbar={{ left: "prev,next today", center: "title", right: planner ? "timeGridWeek,timeGridDay" : "" }}
             buttonText={{ today: "Today" }}
             dayMaxEvents={2}
             events={toCalendarEvents(grid.items)}
             // Load whatever range FullCalendar shows (it includes the
             // greyed days of the previous/next month). `end` is exclusive.
-            datesSet={(info) =>
-              setVisible({ from: toKey(info.start), to: toKey(addDays(info.end, -1)) })
-            }
-            dateClick={(info) => setSelected(info.dateStr)}
-            eventClick={(info) => setSelected(toKey(info.event.start))}
-            // Admins drag across days to add an event over that range.
+            datesSet={(info) => {
+              setVisible({ from: toKey(info.start), to: toKey(addDays(info.end, -1)) });
+              if (planner) setSelected(toKey(info.view.calendar.getDate()));
+            }}
+            dateClick={(info) => {
+              if (!planner) {
+                navigate(companyPath(user, "/dashboard/planner?view=day&date=" + toKey(info.date)));
+                return;
+              }
+              setSelected(toKey(info.date));
+              setEditing(slotDraft(info.date, null, info.allDay));
+            }}
+            eventInteractive
+            eventClick={(info) => {
+              setSelected(toKey(info.event.start));
+              setDetail(grid.items.find((item) => item.key === info.event.id));
+            }}
             selectable
             selectMinDistance={5}
+            selectAllow={({ start, end, allDay }) => allDay || toKey(start) === toKey(new Date(end.getTime() - 1))}
             select={(info) => {
               calendarRef.current?.getApi().unselect();
-              setEditing({ date: info.startStr, endDate: toKey(addDays(info.end, -1)) });
+              setEditing(slotDraft(info.start, info.end, info.allDay));
             }}
             dayCellClassNames={(info) => (toKey(info.date) === selected ? ["pd-fc-selected"] : [])}
           />
@@ -221,7 +254,7 @@ export default function CompanyCalendar({ user }) {
                 {style.label}
               </span>
             ))}
-            <span>Tip: drag across days to add a longer event.</span>
+            <span>{planner ? "Select a time slot to add an event." : "Drag across days to add a longer event."}</span>
           </div>
 
           {grid.error && (
@@ -233,7 +266,7 @@ export default function CompanyCalendar({ user }) {
             </div>
           )}
 
-          <section className="pd-calendar-upcoming" aria-labelledby="pd-calendar-upcoming-title">
+          {!planner && <section className="pd-calendar-upcoming" aria-labelledby="pd-calendar-upcoming-title">
             <h3 id="pd-calendar-upcoming-title">Upcoming events</h3>
             {upcoming.loading ? (
               <p className="dashq-overview-muted mt-2">Loading…</p>
@@ -258,31 +291,15 @@ export default function CompanyCalendar({ user }) {
                 ))}
               </ul>
             )}
-          </section>
+          </section>}
         </div>
 
-        {/* ---------- Right: full 24-hour daily plan ---------- */}
-        <div className="pd-calendar-day-panel min-w-0">
-          <div className="flex items-center justify-between gap-3">
-            <div>
-              <h3 className="text-sm font-semibold text-slate-900">24-hour planner</h3>
-              <p className="mt-1 text-sm text-slate-500">{longDay(selected)}</p>
-            </div>
-            <button type="button" onClick={() => setEditing({ date: selected })} className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">Add to day</button>
-          </div>
-
-          {grid.loading && selectedItems.length === 0 ? <p className="dashq-overview-muted mt-3">Loading…</p> : (
-            <div className="pd-day-plan mt-3" aria-label={`24-hour schedule for ${longDay(selected)}`}>
-              {selectedAllDay.length > 0 && <div className="pd-day-plan-allday"><strong>All day</strong>{selectedAllDay.map((item) => <DayItem key={item.key} item={item} canEdit={item.kind !== "public" && item.event?.is_mine} onEdit={() => setEditing({ event: item.event })} onDelete={() => handleDelete(item.event)} />)}</div>}
-              {Array.from({ length: 24 }, (_, hour) => {
-                const hourEvents = selectedTimed.filter((item) => Number(item.startTime.slice(0, 2)) === hour).sort((a, b) => a.startTime.localeCompare(b.startTime));
-                return <div className="pd-day-plan-hour" key={hour}><time>{`${String(hour).padStart(2, "0")}:00`}</time><div className="pd-day-plan-items">{hourEvents.map((item) => <article className={`pd-day-plan-event is-${item.eventType}${item.event.visibility === "company" ? " is-broadcast" : ""}`} key={item.key}><div><strong>{item.title}</strong><span>{item.eventType} · {item.startTime}–{item.endTime}{item.event.visibility === "company" ? " · Everyone" : ""}</span>{item.event.description && <p>{item.event.description}</p>}</div>{item.event.is_mine && <div className="pd-day-plan-actions"><button type="button" aria-label={`Edit ${item.title}`} onClick={() => setEditing({ event: item.event })}><i className="bi bi-pencil" aria-hidden="true" /></button><button type="button" aria-label={`Delete ${item.title}`} onClick={() => handleDelete(item.event)}><i className="bi bi-trash" aria-hidden="true" /></button></div>}</article>)}</div></div>;
-              })}
-            </div>
-          )}
-
-        </div>
       </div>
+
+      {detail && <Modal open title={detail.title} onClose={() => setDetail(null)}>
+        <p>{rangeLabel(detail)} · {detail.startTime ? detail.startTime + "–" + detail.endTime : "All day"}</p>
+        <ul className="list-none p-0"><DayItem item={detail} canEdit={detail.event?.is_mine} onEdit={() => { setEditing({ event: detail.event }); setDetail(null); }} onDelete={() => { setDetail(null); handleDelete(detail.event); }} /></ul>
+      </Modal>}
 
       {editing !== null && (
         <Modal
@@ -297,6 +314,7 @@ export default function CompanyCalendar({ user }) {
               // A fresh form for each event/date.
               key={editing.event?.id ?? `new-${editing.date}-${editing.endDate ?? ""}`}
               event={editing.event}
+              draft={editing}
               date={editing.date}
               endDate={editing.endDate}
               canAnnounce={canAnnounce}
@@ -360,7 +378,7 @@ const inputClass =
   "w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100";
 
 // date / endDate: pre-filled range for a new event (a clicked day or a dragged range).
-function EventForm({ event, date, endDate: initialEnd, canAnnounce, onCancel, onSaved }) {
+function EventForm({ event, draft, date, endDate: initialEnd, canAnnounce, onCancel, onSaved }) {
   const [title, setTitle] = useState(event?.title ?? "");
   const [description, setDescription] = useState(event?.description ?? "");
   const [startDate, setStartDate] = useState(event?.start_date ?? date);
@@ -368,9 +386,9 @@ function EventForm({ event, date, endDate: initialEnd, canAnnounce, onCancel, on
   const [isHoliday, setIsHoliday] = useState(event?.is_holiday ?? false);
   const [visibility, setVisibility] = useState(event?.visibility ?? "personal");
   const [eventType, setEventType] = useState(event?.event_type ?? "event");
-  const [allDay, setAllDay] = useState(event ? !event.start_time : Boolean(initialEnd && initialEnd !== date));
-  const [startTime, setStartTime] = useState(event?.start_time ?? "09:00");
-  const [endTime, setEndTime] = useState(event?.end_time ?? "10:00");
+  const [allDay, setAllDay] = useState(event ? !event.start_time : Boolean(draft.allDay || (initialEnd && initialEnd !== date)));
+  const [startTime, setStartTime] = useState(event?.start_time ?? draft.startTime ?? "09:00");
+  const [endTime, setEndTime] = useState(event?.end_time ?? draft.endTime ?? "10:00");
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
 

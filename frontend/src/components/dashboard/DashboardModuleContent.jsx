@@ -55,10 +55,10 @@ export default function DashboardModuleContent({
     return <ManagerTeam />;
   }
 
-  if (activeModule === "calendar") {
+  if (activeModule === "calendar" || activeModule === "planner") {
     return (
       <Suspense fallback={<p role="status">Loading calendar…</p>}>
-        <CompanyCalendar user={user} />
+        <CompanyCalendar key={activeModule} user={user} planner={activeModule === "planner"} />
       </Suspense>
     );
   }

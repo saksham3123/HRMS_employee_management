@@ -34,6 +34,17 @@
   opacity: 0.6;
 }
 
+.pd-fc .fc-timegrid-slot { height: 1.65rem; }
+.pd-fc .fc-timegrid-axis,
+.pd-fc .fc-timegrid-slot-label { font-variant-numeric: tabular-nums; color: var(--pd-fc-muted); }
+.pd-fc .fc-timegrid-col.fc-day-today { background: var(--fc-highlight-color); }
+.pd-fc .fc-timegrid-event { padding: 0.15rem 0.35rem; border-radius: 0.4rem; }
+.pd-fc .fc-timegrid-event .fc-event-main { color: inherit; }
+.pd-fc .fc-timegrid-event.pd-fc-type-meeting { background: #e0e7ff; color: #312e81; }
+.pd-fc .fc-timegrid-event.pd-fc-type-reminder { background: #fef3c7; color: #78350f; }
+:root[data-theme="dark"] .pd-fc .fc-timegrid-event.pd-fc-type-meeting { background: #303a59; color: #e0e7ff; }
+:root[data-theme="dark"] .pd-fc .fc-timegrid-event.pd-fc-type-reminder { background: #493821; color: #fde68a; }
+
 .pd-calendar-toolbar {
   display: flex;
   align-items: center;
@@ -53,6 +64,8 @@
 
 .pd-calendar-toolbar > p i { color: #16a085; }
 .pd-calendar-toolbar-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.75rem; }
+.pd-calendar-toolbar-actions .pd-open-planner { text-decoration: none; text-align: center; }
+.pd-open-planner:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
 
 .pd-calendar-month-panel,
 .pd-calendar-day-panel {

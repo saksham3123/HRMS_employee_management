@@ -116,6 +116,30 @@ const readEventBody = (body, existingVisibility = "personal") => {
     };
 };
 
+
+
+// const readEventBody = (body , flag = "personal") => {
+
+//     if(!body.title ) return {error: "please give a title"};
+//     if(!body.start_date) return {error: " give a start date"};
+//     if(!end_date) return {error: "give an end date"}
+//     if(end_date < start_date) return { error: " end date cant earlier than start date"};
+
+//     return {
+//         data:{
+//             title,
+//             start_date,
+//             end_date,
+//             description,
+//         }
+//     }
+    
+// }
+
+
+
+
+
 const readEventId = (req) => {
     const id = Number(req.params.id);
     return Number.isInteger(id) && id > 0 ? id : null;

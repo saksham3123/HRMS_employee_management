@@ -25,6 +25,12 @@ export const dashboardModules = [
     canAccess: () => true,
   },
   {
+    key: "planner",
+    title: "Planner",
+    icon: "bi-calendar-week",
+    canAccess: () => true,
+  },
+  {
     key: "team",
     title: "My Team",
     description: "Everyone in the departments you manage.",

@@ -9,6 +9,7 @@ import { apiRequest } from "../../services/api";
 import { canAccessModule, findModule } from "./dashboardModules";
 import { hoursWorked, useNow } from "../../utils/workTime";
 import { companyPath } from "../../utils/companyPath";
+import { getCalendar } from "../../services/calendarService";
 
 // The overview opens on each person's real work for today. Every panel is
 // gated by the same access rules as its module, loads on its own, and fails
@@ -83,6 +84,19 @@ function useOverviewData(load, enabled) {
 }
 
 const loadMyAttendance = async () => (await getTodayAttendance()).attendance ?? null;
+const loadUpcomingEvents = async () => {
+  const start = new Date();
+  const end = new Date(start);
+  end.setDate(end.getDate() + 60);
+  const dateKey = (date) => date.toLocaleDateString("en-CA");
+  const data = await getCalendar(dateKey(start), dateKey(end));
+  return [
+    ...(data.events ?? []).map((event) => ({ id: `event-${event.id}`, title: event.title, date: event.start_date, end: event.end_date, time: event.start_time })),
+    ...(data.holidays ?? []).map((holiday) => ({ id: `holiday-${holiday.id}`, title: holiday.name, date: holiday.date, end: holiday.date })),
+  ].filter((item) => item.end >= dateKey(start))
+    .sort((a, b) => a.date.localeCompare(b.date) || (a.time ?? "").localeCompare(b.time ?? ""))
+    .slice(0, 4);
+};
 const loadAllLeave = async () => leaveList(await apiRequest("/leave"));
 const loadTeamLeave = async () => leaveList(await apiRequest("/leave/team"));
 const loadMyLeave = async () => leaveList(await apiRequest("/leave/mine"));
@@ -99,6 +113,7 @@ export default function DashboardOverview({ user, hasPermission }) {
   const appliesForLeave = user?.role !== "admin" && hasPermission("leave.apply");
 
   const myAttendance = useOverviewData(loadMyAttendance, can("myAttendance"));
+  const upcoming = useOverviewData(loadUpcomingEvents, can("calendar"));
   const reviewLeave = useOverviewData(
     reviewsAll ? loadAllLeave : loadTeamLeave,
     reviewsAll || reviewsTeam
@@ -145,6 +160,21 @@ export default function DashboardOverview({ user, hasPermission }) {
                 />
               </div>
             )}
+          </OverviewPanel>
+        )}
+
+        {can("calendar") && (
+          <OverviewPanel title="Upcoming events" link={{ to: companyPath(user, "/dashboard/calendar"), label: "View calendar" }} state={upcoming}>
+            {upcoming.data?.length ? (
+              <ul className="dashq-overview-list">
+                {upcoming.data.map((item) => (
+                  <li key={item.id}>
+                    <span className="dashq-overview-name">{item.title}</span>
+                    <span>{formatLeaveDate(item.date)}{item.time && ` · ${item.time}`}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : <p className="dashq-overview-muted">No upcoming events in the next 60 days.</p>}
           </OverviewPanel>
         )}
 
