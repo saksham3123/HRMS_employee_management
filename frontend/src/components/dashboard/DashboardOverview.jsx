@@ -125,6 +125,8 @@ export default function DashboardOverview({ user, hasPermission }) {
   const today = todayKey();
   const firstName = user?.name?.split(" ")[0];
   const organizationName = user?.organization?.name;
+  const isEmployee = user?.role === "employee";
+  const canSeePayslips = can("myPayslip");
 
   return (
     <>
@@ -143,10 +145,11 @@ export default function DashboardOverview({ user, hasPermission }) {
         </div>
       </div>
 
-      <div className="dashq-overview-grid">
+      <div className={`dashq-overview-grid${isEmployee ? " dashq-employee-overview" : ""}`}>
         {can("myAttendance") && (
           <OverviewPanel
-            title="Your day"
+            title="Today's attendance"
+            className="dashq-overview-attendance"
             link={{ to: companyPath(user, "/dashboard/myAttendance"), label: "Attendance history" }}
             state={myAttendance}
           >
@@ -163,8 +166,24 @@ export default function DashboardOverview({ user, hasPermission }) {
           </OverviewPanel>
         )}
 
+        {isEmployee && (appliesForLeave || canSeePayslips) && (
+          <section className="dashq-content-panel dashq-overview-quick" aria-labelledby="quick-actions-heading">
+            <h2 id="quick-actions-heading">Quick actions</h2>
+            {appliesForLeave && (
+              <Link to={companyPath(user, "/dashboard/leaves")} state={{ applyForLeave: true }}>
+                Apply for leave <i className="bi bi-chevron-right" aria-hidden="true" />
+              </Link>
+            )}
+            {canSeePayslips && (
+              <Link to={companyPath(user, "/dashboard/myPayslip")}>
+                View payslips <i className="bi bi-chevron-right" aria-hidden="true" />
+              </Link>
+            )}
+          </section>
+        )}
+
         {can("calendar") && (
-          <OverviewPanel title="Upcoming events" link={{ to: companyPath(user, "/dashboard/calendar"), label: "View calendar" }} state={upcoming}>
+          <OverviewPanel title="Upcoming events" className="dashq-overview-calendar" link={{ to: companyPath(user, "/dashboard/calendar"), label: "View calendar" }} state={upcoming}>
             {upcoming.data?.length ? (
               <ul className="dashq-overview-list">
                 {upcoming.data.map((item) => (
@@ -237,7 +256,8 @@ export default function DashboardOverview({ user, hasPermission }) {
 
         {appliesForLeave && (
           <OverviewPanel
-            title="Your leave"
+            title={isEmployee ? "My recent leave" : "Your leave"}
+            className="dashq-overview-leave"
             link={{ to: companyPath(user, "/dashboard/leaves"), label: "Apply or see all" }}
             state={myLeave}
           >
@@ -251,9 +271,9 @@ export default function DashboardOverview({ user, hasPermission }) {
   );
 }
 
-function OverviewPanel({ title, link, state, children }) {
+function OverviewPanel({ title, className = "", link, state, children }) {
   return (
-    <section className="dashq-content-panel dashq-overview-panel" aria-label={title}>
+    <section className={`dashq-content-panel dashq-overview-panel ${className}`} aria-label={title}>
       <div className="dashq-overview-panel-heading">
         <h2>{title}</h2>
         {link && (
@@ -293,7 +313,7 @@ function ClockState({ attendance }) {
   const logout = attendance?.logout_time;
 
   if (!login) {
-    return <p className="dashq-overview-lead">You haven't clocked in today.</p>;
+    return <p className="dashq-overview-lead"><i className="bi bi-clock" aria-hidden="true" /> Not clocked in</p>;
   }
 
   if (!logout) {

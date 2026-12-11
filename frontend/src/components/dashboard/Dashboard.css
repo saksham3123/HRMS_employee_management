@@ -4,11 +4,7 @@
 @import url('/dashq-assets/css/layout-main.css');
 @import url('/dashq-assets/css/vendor/charts.css');
 
-button:not(.dashq-mobile-scrim),
-input[type="button"],
-input[type="submit"],
-input[type="reset"],
-[role="button"] {
+.dashq-shell :is(button:not(.dashq-mobile-scrim), input[type="button"], input[type="submit"], input[type="reset"], [role="button"]) {
     border-radius: 12px !important;
 }
 
@@ -21,46 +17,54 @@ input[type="reset"],
     --hrms-sidebar: #fff
 }
 
-/* Light dashboard navigation uses the same navy identity as the product. */
+:root:not([data-theme="dark"]) .dashq-shell {
+    --hrms-ink: #172b27;
+    --hrms-muted: #4b625b;
+    --hrms-border: #d7dfd9;
+    --hrms-bg: #f7f8f5;
+    --hrms-primary: #176b52;
+    --hrms-selected: #e5f0e9;
+}
+
 :root:not([data-theme="dark"]) .dashq-sidebar {
-    background: #11212d;
-    color: #f4f7f8;
-    border-color: #253745;
+    background: var(--hrms-sidebar);
+    color: var(--hrms-ink);
+    border-color: var(--hrms-border);
 }
 
 :root:not([data-theme="dark"]) .dashq-sidebar :is(.dashq-brand-light, .dashq-brand-org, .dashq-user-copy span, .dashq-logout, .dashq-nav-item) {
-    color: #c4d0d5;
+    color: var(--hrms-muted);
 }
 
 :root:not([data-theme="dark"]) .dashq-sidebar .dashq-brand-mark {
-    background: #253d4c;
+    background: var(--hrms-primary);
     box-shadow: none;
 }
 
 :root:not([data-theme="dark"]) .dashq-sidebar .dashq-nav-item:is(:hover, .active) {
-    background: #314958;
-    color: #fff;
+    background: var(--hrms-selected);
+    color: var(--hrms-ink);
 }
 
 :root:not([data-theme="dark"]) .dashq-active-marker {
-    background: #e4edef;
+    background: var(--hrms-primary);
 }
 
 :root:not([data-theme="dark"]) .dashq-sidebar-user {
-    border-color: #314958;
+    border-color: var(--hrms-border);
 }
 
 :root:not([data-theme="dark"]) .dashq-sidebar-bottom {
-    background: #1b303e;
-    border-color: #314958;
+    background: var(--hrms-bg);
+    border-color: var(--hrms-border);
 }
 
 :root:not([data-theme="dark"]) .dashq-sidebar-bottom p {
-    color: #c4d0d5;
+    color: var(--hrms-muted);
 }
 
 :root:not([data-theme="dark"]) .dashq-sidebar :is(.dashq-nav-item, .dashq-logout):focus-visible {
-    outline-color: #d5e5eb;
+    outline-color: var(--hrms-primary);
 }
 
 .dashq-shell {
@@ -68,7 +72,7 @@ input[type="reset"],
     min-height: 100vh;
     background: var(--hrms-bg);
     color: var(--hrms-ink);
-    font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-family: Manrope, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     font-size: 14px
 }
 
@@ -676,6 +680,177 @@ input[type="reset"],
     min-width: 0
 }
 
+.dashq-nav-group + .dashq-nav-group {
+    margin-top: 12px;
+}
+
+.dashq-nav-group > p {
+    margin: 0 12px 4px;
+    color: var(--hrms-muted);
+    font-size: 11px;
+    font-weight: 600;
+}
+
+:root[data-theme="dark"] .dashq-nav-group > p {
+    color: #a6b6b0;
+}
+
+.dashq-shell {
+    --hrms-selected: #273d35;
+    --hrms-accent: #176b52;
+}
+
+.dashq-shell .dashq-primary-action {
+    background: var(--hrms-accent);
+    color: #fff;
+}
+
+.dashq-shell .dashq-primary-action:hover:not(:disabled) {
+    background: #10523e;
+}
+
+.dashq-overview-quick {
+    display: grid;
+    gap: 8px;
+}
+
+.dashq-overview-quick h2 {
+    margin: 0 0 8px;
+}
+
+.dashq-overview-quick a {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 44px;
+    padding: 8px 12px;
+    border: 1px solid var(--hrms-border);
+    border-radius: 8px;
+    color: var(--hrms-ink);
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.dashq-overview-quick a:hover {
+    background: var(--hrms-selected);
+}
+
+.dashq-overview-attendance .dashq-overview-lead i {
+    margin-right: 6px;
+}
+
+@media (min-width: 1040px) {
+    .dashq-overview-grid.dashq-employee-overview {
+        grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+        align-items: stretch;
+    }
+
+    .dashq-employee-overview .dashq-overview-attendance,
+    .dashq-employee-overview .dashq-overview-leave {
+        grid-column: 1;
+    }
+
+    .dashq-employee-overview .dashq-overview-quick,
+    .dashq-employee-overview .dashq-overview-calendar {
+        grid-column: 2;
+    }
+
+    .dashq-employee-overview:has(.dashq-overview-leave) .dashq-overview-calendar {
+        grid-row: 2;
+    }
+
+    .dashq-employee-overview .dashq-overview-leave {
+        grid-row: 2;
+    }
+
+    .dashq-employee-overview > [aria-label="Company announcements"] {
+        grid-column: 1 / -1;
+    }
+}
+
+.dashq-review-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    border-bottom: 1px solid var(--hrms-border);
+    padding-bottom: 8px;
+    margin-bottom: 16px;
+}
+
+.dashq-review-tabs button {
+    min-height: 44px;
+    padding: 8px 12px;
+    color: var(--hrms-ink);
+    font-weight: 600;
+}
+
+.dashq-review-tabs button:is(:hover, [aria-pressed="true"]) {
+    background: var(--hrms-selected);
+}
+
+.dashq-review-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+    align-items: start;
+    gap: 16px;
+}
+
+.dashq-review-table-wrap {
+    min-width: 0;
+    overflow: auto;
+    background: var(--hrms-sidebar);
+    border: 1px solid var(--hrms-border);
+    border-radius: 12px;
+}
+
+.dashq-review-table {
+    width: 100%;
+    border-collapse: collapse;
+    color: var(--hrms-ink);
+}
+
+.dashq-review-table :is(th, td) {
+    padding: 12px;
+    text-align: left;
+    vertical-align: middle;
+}
+
+.dashq-review-table tbody tr {
+    border-top: 1px solid var(--hrms-border);
+}
+
+.dashq-review-table tbody tr:is(:hover, .is-selected) {
+    background: var(--hrms-selected);
+}
+
+.dashq-review-table button {
+    color: inherit;
+    font-weight: 700;
+    text-align: left;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.dashq-review-detail {
+    min-width: 0;
+    scroll-margin-top: 88px;
+}
+
+.dashq-review-detail [aria-label="Approvals"] {
+    grid-template-columns: 1fr;
+}
+
+.dashq-shell :is(.dashq-review-table button, .dashq-review-tabs button, .dashq-overview-quick a, .dashq-primary-action):focus-visible {
+    outline: 2px solid var(--hrms-muted);
+    outline-offset: 2px;
+}
+
+@media (max-width: 1040px) {
+    .dashq-review-layout {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
 .dashq-overview-panel-heading {
     display: flex;
     align-items: baseline;
@@ -1041,8 +1216,13 @@ input[type="reset"],
 
 @media(max-width:760px) {
     .dashq-sidebar {
+        visibility: hidden;
         transform: translateX(-100%);
         box-shadow: none
+    }
+
+    .dashq-sidebar.is-open {
+        visibility: visible;
     }
 
     .dashq-sidebar.is-open {

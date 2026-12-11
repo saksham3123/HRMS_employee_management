@@ -1,43 +1,108 @@
-import { useEffect, useState } from "react";
+﻿import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import ProductFrame from "./ProductFrame";
 import PlanCard from "./PlanCard";
 import { getPublicPlans } from "../../services/publicService";
 import "./Landing.css";
+import "./LandingHome.css";
 
-// Everything here is something PeopleDesk does today.
-const FEATURES = [
-  {
-    title: "Attendance",
-    text: "Employees clock in and out, while HR can review attendance history separately from monthly salary payroll.",
-  },
-  {
-    title: "Leave",
-    text: "Annual, sick and personal leave, with overlapping requests blocked. Managers decide for their own team; HR sees the whole company.",
-  },
-  {
-    title: "People records",
-    text: "Employees, departments, designations and roles in one list. Deactivating someone takes their access away immediately.",
-  },
-  {
-    title: "Reporting lines",
-    text: "Give each person a manager. PeopleDesk refuses any change that would make a reporting chain loop back on itself.",
-  },
-  {
-    title: "Monthly payroll",
-    text: "Build monthly runs from each employee’s saved salary components and adjustments, review and approve them, and provide approved payslips with exportable reports.",
-  },
-  {
-    title: "Permissions that hold",
-    text: "Every action is checked on the server against the person's role, so a hidden button is never the only thing standing in the way.",
-  },
+const features = [
+  ["Attendance", "Employees clock in and out. HR can review attendance history separately from monthly payroll."],
+  ["Leave", "Employees request leave and follow its status. HR and the employee’s department manager can review it."],
+  ["People records", "Keep employee details, departments, designations, and reporting lines in one workspace."],
+  ["Monthly payroll", "Use saved salary components and adjustments to prepare payroll, approve runs, and issue payslips."],
 ];
 
-function Wordmark() {
+const steps = [
+  { icon: "settings", title: "Set up your workspace" },
+  { icon: "people", title: "Assign roles" },
+  { icon: "calendar", title: "Run daily HR" },
+];
+
+const questions = [
+  ["How do I create a company workspace?", "Choose a plan and enter your company details. When your workspace is ready, sign in with the owner account to set up your team."],
+  ["Who can see our company’s records?", "PeopleDesk keeps each company’s records separate and uses permissions to control what users in that workspace can see and do."],
+  ["Can employees use PeopleDesk themselves?", "Yes. Employees can clock in and out, apply for leave, check their request status, and view approved payslips."],
+  ["Who reviews leave requests?", "HR and the employee’s department manager can review in either order. Both approvals are required when a manager review applies."],
+  ["How is paid billing handled?", "Choose monthly or yearly billing. The Plans section shows the current offers and prices before you start checkout."],
+  ["Does payroll handle statutory deductions and filings?", "Payroll supports salary components, adjustments, approvals, and payslips. Indian salary TDS and EPF calculations and statutory filings are outside the current scope."],
+];
+
+function WorkflowIcon({ name }) {
+  const paths = {
+    calendar: "M8 2v4m8-4v4M3 9h18M5 4h14a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z",
+    people: "M15.5 21v-2.5c0-2.2-1.7-4-4-4H6c-2.3 0-4 1.8-4 4V21m20 0v-2.5a4 4 0 0 0-3.3-4M13 7.5a4.25 4.25 0 1 1-8.5 0 4.25 4.25 0 0 1 8.5 0Zm4-4a4.2 4.2 0 0 1 0 8",
+    check: "M8 12l3 3 5-6m6 3a10 10 0 1 1-20 0 10 10 0 0 1 20 0Z",
+    settings: "M9 3h6l.8 2.8 2 .9L20 6l3 5-2.2 2.2-.2 2.3 1.2 2.6-4.8 3-2.5-1.5h-2.4L10 22l-5.3-2.8.7-2.8L4.3 14 2 12l2.8-5 2.7.3L9 5.5V3Zm6.5 9a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0Z",
+  };
+
   return (
-    <Link to="/" className="pd-wordmark" aria-label="PeopleDesk home">
-      people<span>desk</span>
-    </Link>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d={paths[name]} />
+    </svg>
+  );
+}
+
+function PublicNav({ label }) {
+  return (
+    <nav aria-label={label} className="pdh-nav">
+      <a href="#features">Features</a>
+      <a href="#plans">Plans</a>
+      <Link to="/login">Log in</Link>
+    </nav>
+  );
+}
+
+function LeaveWorkflow() {
+  return (
+    <figure className="pdh-workflow">
+      <figcaption>Example leave request</figcaption>
+      <div className="pdh-workflow-start">
+        <WorkflowIcon name="calendar" />
+        <strong>Employee submits</strong>
+      </div>
+      <svg className="pdh-workflow-branch" viewBox="0 0 120 48" preserveAspectRatio="none" fill="none" aria-hidden="true">
+        <path d="M60 0v24M3 48V32a8 8 0 0 1 8-8h98a8 8 0 0 1 8 8v16" vectorEffect="non-scaling-stroke" />
+      </svg>
+      <ul className="pdh-workflow-reviews">
+        <li>
+          <WorkflowIcon name="people" />
+          <strong>HR review</strong>
+        </li>
+        <li>
+          <WorkflowIcon name="check" />
+          <strong>Manager review</strong>
+          <span>When required</span>
+        </li>
+      </ul>
+      <p>Reviews can happen in either order.</p>
+    </figure>
+  );
+}
+
+function Tagline() {
+  const taglineRef = useRef(null);
+  const [visible, setVisible] = useState(false);
+
+  useEffect(() => {
+    const tagline = taglineRef.current;
+    if (!tagline || !("IntersectionObserver" in window)) return;
+
+    const observer = new IntersectionObserver(([entry]) => {
+      setVisible(entry.isIntersecting);
+      if (entry.isIntersecting) observer.disconnect();
+    }, { threshold: 0.45 });
+
+    observer.observe(tagline);
+    return () => observer.disconnect();
+  }, []);
+
+  return (
+    <section className="pdh-tagline" aria-label="PeopleDesk tagline">
+      <p ref={taglineRef} className={visible ? "is-visible" : undefined}>
+        <span>Less</span>{" "}<span>admin.</span><br />
+        <span>More</span>{" "}<span>people.</span>
+      </p>
+    </section>
   );
 }
 
@@ -57,11 +122,11 @@ export default function LandingPage() {
   };
 
   useEffect(() => {
-    document.title = "PeopleDesk · HR for attendance, leave and payroll";
+    document.title = "PeopleDesk | Attendance, leave, and payroll";
     loadPlans();
   }, []);
 
-  // Arriving from another page at /#plans: scroll once the plans are drawn.
+  // Scroll after plan cards have been drawn when arriving from checkout.
   useEffect(() => {
     if (hash && plansState !== "loading") {
       document.getElementById(hash.slice(1))?.scrollIntoView();
@@ -69,136 +134,124 @@ export default function LandingPage() {
   }, [hash, plansState]);
 
   return (
-    <div className="pd-landing pd-home">
+    <div className="pd-landing pdh">
       <a href="#main" className="pd-skip">Skip to content</a>
 
-      <header className="pd-nav">
-        <Wordmark />
-        <nav aria-label="Main">
-          <a href="#features">Features</a>
-          <a href="#plans">Plans</a>
-          <Link to="/login" className="pd-btn is-dark is-small">Log in</Link>
-        </nav>
+      <header className="pdh-wrap pdh-header">
+        <Link to="/" className="pdh-wordmark" aria-label="PeopleDesk home">PeopleDesk</Link>
+        <PublicNav label="Main" />
       </header>
 
-      <main id="main">
-        <section className="pd-hero" aria-labelledby="pd-hero-title">
-          <h1 id="pd-hero-title">
-            Less admin. <span>More people.</span>
-          </h1>
-          <p className="pd-hero-sub">
-            Attendance, leave, people and payroll for your whole company, with
-            every role seeing exactly the part that's theirs.
-          </p>
-          <div className="pd-hero-actions">
+      <main id="main" tabIndex={-1}>
+        <section className="pdh-wrap pdh-hero" aria-labelledby="pdh-hero-title">
+          <div className="pdh-hero-copy">
+            <h1 id="pdh-hero-title" className="pdh-heading-1">Run attendance, leave, and payroll in one place</h1>
+            <p>Give HR, managers, and employees one workspace with access suited to their roles.</p>
             <a href="#plans" className="pd-btn is-dark">See plans</a>
-            <Link to="/login" className="pd-link">Log in to your company →</Link>
           </div>
-
-          <ProductFrame />
+          <img className="pdh-hero-art" src="/images/peopledesk-workspace.webp" alt="" width="960" height="960" fetchPriority="high" />
+          <LeaveWorkflow />
         </section>
 
-        <section id="features" className="pd-features" aria-labelledby="pd-features-title">
-          <div className="pd-features-intro">
-            <h2 id="pd-features-title">What PeopleDesk runs</h2>
-            <p>
-              One set of records for the company. Admins set it up, HR keeps it
-              current, managers act for their team and everyone else serves
-              themselves.
-            </p>
+        <section className="pdh-setup" aria-labelledby="pdh-setup-title">
+          <div className="pdh-wrap pdh-setup-inner">
+            <h2 id="pdh-setup-title" className="pdh-heading-2">From setup to daily HR</h2>
+            <ol>
+              {steps.map(({ icon, title }) => (
+                <li key={title}><WorkflowIcon name={icon} /><span>{title}</span></li>
+              ))}
+            </ol>
           </div>
-          <dl className="pd-feature-list">
-            {FEATURES.map((feature) => (
-              <div key={feature.title} className="pd-feature">
-                <dt>{feature.title}</dt>
-                <dd>{feature.text}</dd>
+        </section>
+
+        <Tagline />
+
+        <section id="features" className="pdh-wrap pdh-section pdh-features" aria-labelledby="pdh-features-title">
+          <h2 id="pdh-features-title" className="pdh-heading-2">What PeopleDesk runs</h2>
+          <dl>
+            {features.map(([title, description]) => (
+              <div key={title}>
+                <dt>{title}</dt>
+                <dd>{description}</dd>
               </div>
             ))}
           </dl>
         </section>
 
-        <section className="pd-roles" aria-labelledby="pd-roles-title">
-          <h2 id="pd-roles-title">Four roles, one company</h2>
-          <ol className="pd-role-list">
-            <li>
-              <h3>Admin</h3>
-              <p>Sets up the company: accounts, roles, departments, designations and who reports to whom.</p>
-            </li>
-            <li>
-              <h3>HR</h3>
-              <p>Keeps people records current, reviews every leave request and closes the month's payroll.</p>
-            </li>
-            <li>
-              <h3>Manager</h3>
-              <p>Sees their direct reports and approves or rejects their team's leave.</p>
-            </li>
-            <li>
-              <h3>Employee</h3>
-              <p>Clocks in and out, applies for leave and checks their own history.</p>
-            </li>
-          </ol>
-          <p className="pd-roles-note">
-            Each company's records are kept separate from every other company on PeopleDesk.
-          </p>
-        </section>
+        <section className="pdh-plans" aria-labelledby="pdh-plans-title">
+          <div id="plans" className="pdh-wrap pdh-section">
+            <div className="pd-plans-head">
+              <div>
+                <h2 id="pdh-plans-title" className="pdh-heading-2">Plans</h2>
+                <p>Pick a plan that fits your company.</p>
+              </div>
+              <div className="pd-billing" role="group" aria-label="Billing period">
+                <button type="button" aria-pressed={billing === "monthly"} onClick={() => setBilling("monthly")}>Monthly</button>
+                <button type="button" aria-pressed={billing === "yearly"} onClick={() => setBilling("yearly")}>Yearly</button>
+              </div>
+            </div>
 
-        <section id="plans" className="pd-plans" aria-labelledby="pd-plans-title">
-          <div className="pd-plans-head">
-            <div>
-              <h2 id="pd-plans-title">Plans</h2>
-              <p>Pick the size that fits today. You can move plans later.</p>
-            </div>
-            <div className="pd-billing" role="group" aria-label="Billing period">
-              <button type="button" aria-pressed={billing === "monthly"} onClick={() => setBilling("monthly")}>
-                Monthly
-              </button>
-              <button type="button" aria-pressed={billing === "yearly"} onClick={() => setBilling("yearly")}>
-                Yearly
-              </button>
-            </div>
+            {plansState === "loading" && (
+              <>
+                <p className="pdh-visually-hidden" role="status">Loading plans</p>
+                <div className="pd-plan-grid" aria-hidden="true">
+                  {[0, 1, 2].map((index) => (
+                    <div className="pd-plan pdh-plan-skeleton" key={index}><span /><span /><span /></div>
+                  ))}
+                </div>
+              </>
+            )}
+            {plansState === "error" && (
+              <div className="pdh-plans-message">
+                <p role="alert">Plans couldn’t be loaded.</p>
+                <button
+                  type="button"
+                  className="pd-link"
+                  onClick={() => {
+                    setPlansState("loading");
+                    loadPlans();
+                  }}
+                >
+                  Try again
+                </button>
+              </div>
+            )}
+            {plansState === "ready" && plans.length === 0 && (
+              <p className="pdh-plans-message" role="status">No plans are on offer right now.</p>
+            )}
+            {plansState === "ready" && plans.length > 0 && (
+              <div className="pd-plan-grid">
+                {plans.map((plan) => (
+                  <PlanCard key={plan.code} plan={plan} billing={billing} />
+                ))}
+              </div>
+            )}
           </div>
-
-          {plansState === "loading" && <p className="pd-plans-status">Loading plans…</p>}
-          {plansState === "error" && (
-            <p className="pd-plans-status" role="alert">
-              Plans couldn't be loaded.{" "}
-              <button
-                type="button"
-                className="pd-link"
-                onClick={() => {
-                  setPlansState("loading");
-                  loadPlans();
-                }}
-              >
-                Try again
-              </button>
-            </p>
-          )}
-          {plansState === "ready" && plans.length === 0 && (
-            <p className="pd-plans-status">No plans are on offer right now.</p>
-          )}
-          {plansState === "ready" && plans.length > 0 && (
-            <div className="pd-plan-grid">
-              {plans.map((plan) => (
-                <PlanCard key={plan.code} plan={plan} billing={billing} />
-              ))}
-            </div>
-          )}
         </section>
 
-        <section className="pd-close" aria-labelledby="pd-close-title">
-          <h2 id="pd-close-title">Bring your company's HR into one place.</h2>
-          <a href="#plans" className="pd-btn is-light">Choose a plan</a>
+        <section className="pdh-wrap pdh-section pdh-faq" aria-labelledby="pdh-faq-title">
+          <h2 id="pdh-faq-title" className="pdh-heading-2">Frequently asked questions</h2>
+          <div>
+            {questions.map(([question, answer]) => (
+              <details key={question}>
+                <summary>{question}</summary>
+                <p>{answer}</p>
+              </details>
+            ))}
+          </div>
+        </section>
+
+        <section className="pdh-close" aria-labelledby="pdh-close-title">
+          <div className="pdh-wrap pdh-section">
+            <h2 id="pdh-close-title" className="pdh-heading-2">Bring your company’s HR into one place</h2>
+            <a href="#plans" className="pd-btn is-dark">See plans</a>
+          </div>
         </section>
       </main>
 
-      <footer className="pd-footer">
-        <Wordmark />
-        <nav aria-label="Footer">
-          <a href="#features">Features</a>
-          <a href="#plans">Plans</a>
-          <Link to="/login">Log in</Link>
-        </nav>
+      <footer className="pdh-wrap pdh-footer">
+        <Link to="/" className="pdh-wordmark" aria-label="PeopleDesk home">PeopleDesk</Link>
+        <PublicNav label="Footer" />
         <p>© {new Date().getFullYear()} PeopleDesk</p>
       </footer>
     </div>

@@ -5,6 +5,8 @@ import { startCheckout } from "../../services/checkoutService";
 import { PriceLine } from "./PlanPrice";
 import { planPrice, yearlySaving } from "./planMath";
 import "./Landing.css";
+import "./LandingHome.css";
+import "./GetStarted.css";
 
 // "Acme Labs Pvt Ltd" -> "acme-labs-pvt-ltd"
 const toSlug = (value) =>
@@ -91,40 +93,69 @@ export default function GetStartedPage() {
   const price = plan ? planPrice(plan, billing) : 0;
 
   return (
-    <div className="pd-landing pd-billing-theme">
-      <header className="pd-nav">
-        <Link to="/" className="pd-wordmark" aria-label="PeopleDesk home">
-          people<span>desk</span>
+    <div className="pd-landing pdh">
+      <a href="#workspace-setup" className="pd-skip">Skip to content</a>
+      <header className="pdh-wrap pdh-header">
+        <Link to="/" className="pdh-wordmark" aria-label="PeopleDesk home">
+          PeopleDesk
         </Link>
-        <nav aria-label="Main">
+        <nav className="pdh-nav" aria-label="Main">
           <Link to="/#plans">All plans</Link>
           <Link to="/login">Log in</Link>
         </nav>
       </header>
 
-      <main className="pd-checkout">
+      <main id="workspace-setup" className="pdh-wrap pdc-main" tabIndex={-1}>
         {loadError ? (
-          <p className="pd-plans-status" role="alert">{loadError}</p>
+          <div className="pdc-message">
+            <h1 className="pdh-heading-1">We couldn’t load your plan</h1>
+            <p role="alert">{loadError}</p>
+            <Link to="/#plans" className="pd-btn is-dark">Back to plans</Link>
+          </div>
         ) : !plans ? (
-          <p className="pd-plans-status">Loading plan…</p>
+          <div className="pdc-message">
+            <h1 className="pdh-heading-1">Set up your company</h1>
+            <p role="status">Loading your selected plan…</p>
+          </div>
         ) : !plan ? (
-          <div className="pd-checkout-missing">
-            <h1>That plan isn't on offer</h1>
+          <div className="pdc-message">
+            <h1 className="pdh-heading-1">That plan isn’t on offer</h1>
             <p>It may have been renamed or retired.</p>
             <Link to="/#plans" className="pd-btn is-dark">See current plans</Link>
           </div>
         ) : (
           <>
-            <div className="pd-checkout-head">
-              <h1>Set up your company</h1>
+            <div className="pdc-intro">
+              <h1 className="pdh-heading-1">Set up your company</h1>
               <p>
-                You'll be the first admin. Once it's set up, you add HR, managers
-                and employees from inside PeopleDesk.
+                You’ll be the first admin. You can add HR, managers, and employees after your workspace is ready.
               </p>
             </div>
 
-            <div className="pd-checkout-grid">
-              <form className="pd-form" onSubmit={handleSubmit}>
+            <div className="pdc-layout">
+              <aside className="pdc-summary" aria-labelledby="gs-summary-title">
+                <h2 id="gs-summary-title">{plan.name} plan</h2>
+                {plan.description && <p className="pd-plan-desc">{plan.description}</p>}
+
+                <div className="pd-billing" role="group" aria-label="Billing period">
+                  <button type="button" disabled={submitting} aria-pressed={billing === "monthly"} onClick={() => setBilling("monthly")}>Monthly</button>
+                  <button type="button" disabled={submitting} aria-pressed={billing === "yearly"} onClick={() => setBilling("yearly")}>Yearly</button>
+                </div>
+
+                <PriceLine plan={plan} billing={billing} />
+                {billing === "yearly" && yearlySaving(plan) > 0 && (
+                  <p className="pd-plan-note">Save {formatRupees(yearlySaving(plan))} a year</p>
+                )}
+
+                <ul className="pd-plan-features">
+                  {plan.features.map((feature) => (
+                    <li key={feature}>{feature}</li>
+                  ))}
+                </ul>
+                <Link to="/#plans" className="pd-link">Change plan</Link>
+              </aside>
+
+              <form className="pd-form pdc-form" onSubmit={handleSubmit} aria-busy={submitting}>
                 <fieldset>
                   <legend>Company</legend>
                   <label htmlFor="gs-company">Company name</label>
@@ -173,28 +204,6 @@ export default function GetStartedPage() {
                       : `Continue to payment · ${formatRupees(price)}`}
                 </button>
               </form>
-
-              <aside className="pd-summary" aria-labelledby="gs-summary-title">
-                <h2 id="gs-summary-title">{plan.name} plan</h2>
-                {plan.description && <p className="pd-plan-desc">{plan.description}</p>}
-
-                <div className="pd-billing" role="group" aria-label="Billing period">
-                  <button type="button" aria-pressed={billing === "monthly"} onClick={() => setBilling("monthly")}>Monthly</button>
-                  <button type="button" aria-pressed={billing === "yearly"} onClick={() => setBilling("yearly")}>Yearly</button>
-                </div>
-
-                <PriceLine plan={plan} billing={billing} />
-                {billing === "yearly" && yearlySaving(plan) > 0 && (
-                  <p className="pd-plan-note">Save {formatRupees(yearlySaving(plan))} a year</p>
-                )}
-
-                <ul className="pd-plan-features">
-                  {plan.features.map((feature) => (
-                    <li key={feature}>{feature}</li>
-                  ))}
-                </ul>
-                <Link to="/#plans" className="pd-link">Change plan</Link>
-              </aside>
             </div>
           </>
         )}

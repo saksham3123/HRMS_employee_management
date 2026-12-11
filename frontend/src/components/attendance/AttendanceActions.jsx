@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { clockIn, clockOut } from "../../services/attendanceService";
 
 const formatTime = (value) =>
@@ -17,14 +17,17 @@ export default function AttendanceActions({
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const statusRef = useRef(null);
 
   const hasClockedIn = Boolean(
   attendance?.login_time ?? attendance?.loginTime
 );
 
-const hasClockedOut = Boolean(
-  attendance?.logout_time ?? attendance?.logoutTime
-);
+  const hasClockedOut = Boolean(attendance?.logout_time ?? attendance?.logoutTime);
+
+  useEffect(() => {
+    if (variant === "inline" && hasClockedOut && message) statusRef.current?.focus();
+  }, [variant, hasClockedOut, message]);
 
   const handleClockIn = async () => {
     setLoading(true);
@@ -70,7 +73,18 @@ const hasClockedOut = Boolean(
   const controls = (
     <>
       <div className={`flex flex-wrap gap-3 ${variant === "panel" ? "mt-6" : ""}`}>
-        <button
+        {variant === "inline" ? (
+          !hasClockedOut && (
+            <button
+              type="button"
+              onClick={hasClockedIn ? handleClockOut : handleClockIn}
+              disabled={loading}
+              className="dashq-primary-action rounded-lg px-6 py-3 font-semibold text-white disabled:opacity-50"
+            >
+              {hasClockedIn ? (loading ? "Clocking out…" : "Clock out") : (loading ? "Clocking in…" : "Clock in")}
+            </button>
+          )
+        ) : <><button
           type="button"
           onClick={handleClockIn}
           disabled={loading || hasClockedIn}
@@ -86,11 +100,11 @@ const hasClockedOut = Boolean(
           className="rounded-lg bg-slate-800 px-6 py-3 font-semibold text-white hover:bg-slate-900 disabled:cursor-not-allowed disabled:opacity-50"
         >
           {loading && hasClockedIn ? "Clocking out…" : "Clock Out"}
-        </button>
+        </button></>}
       </div>
 
       {message && (
-        <p role="status" className="mt-4 text-sm text-green-700">
+        <p ref={statusRef} role="status" tabIndex={-1} className="mt-4 text-sm text-green-700">
           {message}
         </p>
       )}

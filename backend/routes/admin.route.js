@@ -107,13 +107,6 @@ router.put(
 );
 
 
-router.post(
-  "/payroll/runs/:month/:year",
-  requirePermission("payroll.manage"),
-  createMonthlyPayrollRun
-);
-
-
 router.get("/payroll/runs", requirePermission("payroll.view.all"), listPayrollRuns);
 router.get("/payroll/runs/:runId", requirePermission("payroll.view.all"), getPayrollRun);
 router.delete("/payroll/runs/:runId", requirePermission("payroll.manage"), deleteDraftPayrollRun);
@@ -135,7 +128,12 @@ router.post(
   approvePayrollRun
 );
 
-
+// Match the named run actions before the two-segment month/year route.
+router.post(
+  "/payroll/runs/:month/:year",
+  requirePermission("payroll.manage"),
+  createMonthlyPayrollRun
+);
 
 router.get(
   "/payroll/adjustments/:month/:year",

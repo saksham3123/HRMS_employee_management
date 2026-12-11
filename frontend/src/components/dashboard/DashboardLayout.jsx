@@ -10,6 +10,13 @@ import Modal from "../common/Modal";
 import ChangePasswordForm from "../auth/ChangePassword";
 
 const ROLE_LABELS = { admin: "Admin", hr: "HR", manager: "Manager", employee: "Employee" };
+const NAVIGATION_GROUPS = [
+  { label: "Workspace", keys: ["overview", "calendar", "planner"] },
+  { label: "People", keys: ["team", "employees", "departments", "designations"] },
+  { label: "Attendance and leave", keys: ["attendance", "myAttendance", "leaves"] },
+  { label: "Pay", keys: ["payroll", "myPayslip"] },
+  { label: "Account and settings", keys: ["profile", "emailSettings", "plan"] },
+];
 
 export default function DashboardLayout({ children, activeItem = "overview" }) {
   const { user, logout } = useAuth();
@@ -20,6 +27,10 @@ export default function DashboardLayout({ children, activeItem = "overview" }) {
   const [passwordOpen, setPasswordOpen] = useState(false);
   const [passwordBusy, setPasswordBusy] = useState(false);
   const visibleNavigation = accessibleModules(user, hasPermission);
+  const navigation = NAVIGATION_GROUPS.map(({ label, keys }) => ({
+    label,
+    items: visibleNavigation.filter((item) => keys.includes(item.key)),
+  })).filter(({ items }) => items.length > 0);
   const activeModule = findModule(activeItem);
   // Sessions from before the organization was added to the login response
   // have no name to show; they pick it up on the next login.
@@ -83,18 +94,23 @@ export default function DashboardLayout({ children, activeItem = "overview" }) {
       <aside className={`dashq-sidebar ${mobileOpen ? "is-open" : ""}`}>
         <div className="dashq-brand"><span className="dashq-brand-mark"><i className="bi bi-layers-half" /></span><span>People<span className="dashq-brand-light">Desk</span>{organizationName && <small className="dashq-brand-org" title={organizationName}>{organizationName}</small>}</span></div>
         <nav className="dashq-nav" aria-label="Dashboard navigation">
-          {visibleNavigation.map((item) => (
-            <Link
-              key={item.key}
-              to={modulePath(item, user)}
-              aria-current={activeItem === item.key ? "page" : undefined}
-              className={`dashq-nav-item ${activeItem === item.key ? "active" : ""}`}
-              onClick={() => setMobileOpen(false)}
-            >
-              <i className={`bi ${item.icon}`} aria-hidden="true" />
-              <span>{item.title}</span>
-              {activeItem === item.key && <span className="dashq-active-marker" />}
-            </Link>
+          {navigation.map(({ label, items }) => (
+            <div className="dashq-nav-group" key={label}>
+              <p>{label}</p>
+              {items.map((item) => (
+                <Link
+                  key={item.key}
+                  to={modulePath(item, user)}
+                  aria-current={activeItem === item.key ? "page" : undefined}
+                  className={`dashq-nav-item ${activeItem === item.key ? "active" : ""}`}
+                  onClick={() => setMobileOpen(false)}
+                >
+                  <i className={`bi ${item.icon}`} aria-hidden="true" />
+                  <span>{item.title}</span>
+                  {activeItem === item.key && <span className="dashq-active-marker" />}
+                </Link>
+              ))}
+            </div>
           ))}
         </nav>
         {user?.role !== "admin" && (

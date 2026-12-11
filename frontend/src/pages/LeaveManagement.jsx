@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { usePermissions } from "../hooks/usePermissions";
 import { apiRequest } from "../services/api";
@@ -72,6 +73,8 @@ const applyLeaveFilters = (requests, { status = "", leaveType = "", dates = {} }
 export default function LeaveManagement() {
   const { user } = useAuth();
   const { hasPermission } = usePermissions();
+  const location = useLocation();
+  const navigate = useNavigate();
 
   const isAdmin = user?.role === "admin";
   const canReviewAll = !isAdmin && hasPermission("leave.manage");
@@ -91,13 +94,20 @@ export default function LeaveManagement() {
   const [reviewingId, setReviewingId] = useState(null);
   const [reviewRemarks, setReviewRemarks] = useState({});
   const [reviewFilter, setReviewFilter] = useState("pending");
+  const [selectedId, setSelectedId] = useState(null);
   // Filter bars above the two lists: { status, leaveType, dates: { from, to } }
   const [reviewFilters, setReviewFilters] = useState({});
   const [myFilters, setMyFilters] = useState({});
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const [leaveTypesError, setLeaveTypesError] = useState("");
-  const [showApply, setShowApply] = useState(false);
+  const [showApply, setShowApply] = useState(() => canApply && Boolean(location.state?.applyForLeave));
+
+  useEffect(() => {
+    if (location.state?.applyForLeave) {
+      navigate(`${location.pathname}${location.search}${location.hash}`, { replace: true, state: null });
+    }
+  }, [location, navigate]);
 
   const [form, setForm] = useState({
     leaveTypeId: "",
@@ -284,20 +294,38 @@ export default function LeaveManagement() {
     Boolean(user?.email) && request.employee_email === user.email;
 
   // Requests still waiting on this reviewer's own decision.
-  const pendingCount = reviewRequests.filter((request) => request.my_step).length;
+  const needsMyReview = (request) => canReview && isPending(request) && request.my_step && !isOwnRequest(request);
+  const pendingCount = reviewRequests.filter(needsMyReview).length;
   // The Pending/All switch comes first; the status filter only applies to All.
   const reviewBase =
     reviewFilter === "pending"
-      ? reviewRequests.filter(isPending)
+      ? reviewRequests.filter(canReview ? needsMyReview : isPending)
       : reviewRequests;
   const shownReviewRequests = applyLeaveFilters(
     reviewBase,
     reviewFilter === "pending" ? { ...reviewFilters, status: "" } : reviewFilters
   );
   const shownMyRequests = applyLeaveFilters(myRequests, myFilters);
+  const request = shownReviewRequests.find((item) => item.id === selectedId) ?? shownReviewRequests[0];
+  const heading = canReviewTeam ? "Your team's requests" : canSeeRequests ? "Leave requests" : "Leave";
 
   return (
     <>
+      <div className="dashq-page-heading">
+        <div>
+          <h1 id="review-heading">{heading}</h1>
+          {canSeeRequests && (
+            <p>
+              {loading ? "Loading…" : !canReview
+                ? "View requests and approval status. Only HR and assigned managers can decide."
+                : pendingCount === 0
+                  ? "Nothing is waiting for your decision."
+                  : `${pendingCount} waiting for your decision.`}
+            </p>
+          )}
+        </div>
+      </div>
+
       {error && !showApply && (
         <div role="alert" className="mb-4 rounded-lg bg-red-50 p-4 text-sm text-red-700">
           {error}
@@ -312,38 +340,22 @@ export default function LeaveManagement() {
 
       <div className="space-y-6">
         {canSeeRequests && (
-          <section className="dashq-content-panel" aria-labelledby="review-heading">
-            <div className="dashq-panel-heading">
-              <div>
-                <h2 id="review-heading">
-                  {isAdmin ? "Leave requests" : canReviewAll ? "Requests to review" : "Your team's requests"}
-                </h2>
-                <p>
-                  {loading
-                    ? "Loading…"
-                    : isAdmin
-                      ? "View requests and approval status. Only HR and assigned managers can decide."
-                      : pendingCount === 0
-                      ? "Nothing is waiting for your decision."
-                      : `${pendingCount} waiting for your decision.`}
-                </p>
-              </div>
-              <div className="dashq-segmented" role="group" aria-label="Show requests">
-                <button
-                  type="button"
-                  aria-pressed={reviewFilter === "pending"}
-                  onClick={() => setReviewFilter("pending")}
-                >
-                  Pending
-                </button>
-                <button
-                  type="button"
-                  aria-pressed={reviewFilter === "all"}
-                  onClick={() => setReviewFilter("all")}
-                >
-                  All
-                </button>
-              </div>
+          <section className="dashq-review-queue" aria-labelledby="review-heading">
+            <div className="dashq-review-tabs" role="group" aria-label="Show requests">
+              <button
+                type="button"
+                aria-pressed={reviewFilter === "pending"}
+                onClick={() => setReviewFilter("pending")}
+              >
+                {canReview ? "Needs my review" : "Pending"}
+              </button>
+              <button
+                type="button"
+                aria-pressed={reviewFilter === "all"}
+                onClick={() => setReviewFilter("all")}
+              >
+                All requests
+              </button>
             </div>
 
             {!loading && reviewBase.length > 0 && (
@@ -363,95 +375,104 @@ export default function LeaveManagement() {
                 {reviewBase.length > 0
                   ? "No requests match these filters."
                   : reviewFilter === "pending"
-                  ? "No pending requests."
+                  ? canReview ? "No requests need your review." : "No pending requests."
                   : canReviewAll || isAdmin
                     ? "No one in your organization has requested leave yet."
                     : "Nobody in the departments you manage has requested leave yet."}
               </p>
             ) : (
-              <div className="space-y-4">
-                {shownReviewRequests.map((request) => (
-                  <LeaveRequestCard
-                    key={request.id}
-                    request={request}
-                    showEmployee
-                  >
-                    {request.my_step && (
-                      <div className="mt-4 space-y-3">
-                        <div>
-                          <label
-                            htmlFor={`review-remarks-${request.id}`}
-                            className="mb-1 block text-sm font-medium text-slate-700"
-                          >
-                            Your note as {request.my_step === "hr" ? "HR" : "their manager"} (optional)
-                          </label>
-                          <textarea
-                            id={`review-remarks-${request.id}`}
-                            value={reviewRemarks[request.id] ?? ""}
-                            onChange={(event) =>
-                              setReviewRemarks((previous) => ({
-                                ...previous,
-                                [request.id]: event.target.value,
-                              }))
-                            }
-                            maxLength={1000}
-                            rows={2}
-                            disabled={reviewingId === request.id}
-                            className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-                          />
-                        </div>
-                        <div className="flex flex-wrap gap-2">
-                          <button
-                            type="button"
-                            disabled={reviewingId === request.id}
-                            onClick={() => handleReview(request, "approved")}
-                            className="rounded-lg bg-green-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
-                          >
-                            Approve
-                          </button>
-                          <button
-                            type="button"
-                            disabled={reviewingId === request.id}
-                            onClick={() => handleReview(request, "rejected")}
-                            className="rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
-                          >
-                            Reject
-                          </button>
-                        </div>
+              <div className="dashq-review-layout">
+                <ReviewRequestTable
+                  requests={shownReviewRequests}
+                  selectedId={request.id}
+                  onSelect={(id) => {
+                    setSelectedId(id);
+                    if (window.matchMedia("(max-width: 1040px)").matches) {
+                      requestAnimationFrame(() => document.getElementById("leave-review-detail")?.focus());
+                    }
+                  }}
+                />
+                <LeaveRequestCard
+                  key={request.id}
+                  request={request}
+                  showEmployee
+                  reviewDetail
+                >
+                  {needsMyReview(request) && (
+                    <div className="mt-4 space-y-3">
+                      <div>
+                        <label
+                          htmlFor={`review-remarks-${request.id}`}
+                          className="mb-1 block text-sm font-medium text-slate-700"
+                        >
+                          Your note as {request.my_step === "hr" ? "HR" : "their manager"} (optional)
+                        </label>
+                        <textarea
+                          id={`review-remarks-${request.id}`}
+                          value={reviewRemarks[request.id] ?? ""}
+                          onChange={(event) =>
+                            setReviewRemarks((previous) => ({
+                              ...previous,
+                              [request.id]: event.target.value,
+                            }))
+                          }
+                          maxLength={1000}
+                          rows={2}
+                          disabled={reviewingId !== null}
+                          className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                        />
                       </div>
-                    )}
-                    {canReviewAll && !isOwnRequest(request) && isPending(request) && (
-                      <div className="mt-3">
+                      <div className="flex flex-wrap gap-2">
                         <button
                           type="button"
-                          disabled={reviewingId === request.id}
-                          onClick={() => handleReview(request, "cancelled")}
-                          className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 disabled:opacity-50"
+                          disabled={reviewingId !== null}
+                          onClick={() => handleReview(request, "approved")}
+                          className="dashq-primary-action rounded-lg px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
                         >
-                          Cancel request
+                          Approve
                         </button>
-                      </div>
-                    )}
-                    {canReviewAll && !isOwnRequest(request) &&
-                      request.status?.toLowerCase() === "approved" && (
-                      <div className="mt-3">
                         <button
                           type="button"
-                          disabled={reviewingId === request.id}
-                          onClick={() => handleReview(request, "cancelled")}
-                          className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 disabled:opacity-50"
+                          disabled={reviewingId !== null}
+                          onClick={() => handleReview(request, "rejected")}
+                          className="rounded-lg border border-red-300 px-4 py-2 text-sm font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50"
                         >
-                          Cancel approved leave
+                          Reject
                         </button>
                       </div>
-                    )}
-                    {isOwnRequest(request) && isPending(request) && (
-                      <p className="mt-3 text-sm text-slate-500">
-                        This is your own request, so someone else reviews it.
-                      </p>
-                    )}
-                  </LeaveRequestCard>
-                ))}
+                    </div>
+                  )}
+                  {canReviewAll && !isOwnRequest(request) && isPending(request) && (
+                    <div className="mt-3">
+                      <button
+                        type="button"
+                        disabled={reviewingId !== null}
+                        onClick={() => handleReview(request, "cancelled")}
+                        className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 disabled:opacity-50"
+                      >
+                        Cancel request
+                      </button>
+                    </div>
+                  )}
+                  {canReviewAll && !isOwnRequest(request) &&
+                    request.status?.toLowerCase() === "approved" && (
+                    <div className="mt-3">
+                      <button
+                        type="button"
+                        disabled={reviewingId !== null}
+                        onClick={() => handleReview(request, "cancelled")}
+                        className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 disabled:opacity-50"
+                      >
+                        Cancel approved leave
+                      </button>
+                    </div>
+                  )}
+                  {isOwnRequest(request) && isPending(request) && (
+                    <p className="mt-3 text-sm text-slate-500">
+                      This is your own request, so someone else reviews it.
+                    </p>
+                  )}
+                </LeaveRequestCard>
               </div>
             )}
           </section>
@@ -460,7 +481,7 @@ export default function LeaveManagement() {
         <Modal
           open={showApply}
           title="Apply for leave"
-          description="Your request goes to your manager or HR for a decision."
+          description="HR reviews your request. Your department manager also reviews it when required."
           onClose={() => setShowApply(false)}
           busy={submitting}
         >
@@ -618,9 +639,48 @@ export default function LeaveManagement() {
   );
 }
 
-function LeaveRequestCard({ request, showEmployee = false, children }) {
+function ReviewRequestTable({ requests, selectedId, onSelect }) {
   return (
-    <article className="rounded-xl border border-slate-200 p-4">
+    <div className="dashq-review-table-wrap">
+      <table className="dashq-review-table" aria-label="Leave requests">
+        <thead>
+          <tr><th scope="col">Employee</th><th scope="col">Leave type</th><th scope="col">Dates</th><th scope="col">Status</th></tr>
+        </thead>
+        <tbody>
+          {requests.map((request) => (
+            <tr key={request.id} className={request.id === selectedId ? "is-selected" : undefined}>
+              <th scope="row">
+                <button type="button" aria-pressed={request.id === selectedId} aria-controls="leave-review-detail" onClick={() => onSelect(request.id)}>
+                  {request.employee_name ?? `Employee #${request.employee_id ?? "—"}`}
+                </button>
+              </th>
+              <td>{request.leave_type ?? "Leave"}</td>
+              <td>{formatDate(request.start_date ?? request.startDate)} – {formatDate(request.end_date ?? request.endDate)}</td>
+              <td>{getQueueStatus(request)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function getQueueStatus(request) {
+  if (!isPending(request)) return request.status;
+  if (request.hr_status === "approved" && request.manager_status === "pending") return "Waiting for manager";
+  if (request.manager_status === "approved" && request.hr_status === "pending") return "Waiting for HR";
+  if (request.my_step === "hr") return "Awaiting HR";
+  if (request.my_step === "manager") return "Awaiting manager";
+  return "Pending";
+}
+
+function LeaveRequestCard({ request, showEmployee = false, reviewDetail = false, children }) {
+  return (
+    <article
+      id={reviewDetail ? "leave-review-detail" : undefined}
+      tabIndex={reviewDetail ? -1 : undefined}
+      className={reviewDetail ? "dashq-content-panel dashq-review-detail" : "rounded-xl border border-slate-200 p-4"}
+    >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <h3 className="text-base font-semibold text-slate-900">
@@ -635,8 +695,8 @@ function LeaveRequestCard({ request, showEmployee = false, children }) {
             {formatDate(request.end_date ?? request.endDate)}
           </p>
         </div>
-        <span className={`rounded-full px-3 py-1 text-xs font-semibold capitalize ${statusClass(request.status)}`}>
-          {request.status}
+        <span className={`rounded-full px-3 py-1 text-xs font-semibold ${statusClass(request.status)}`}>
+          {reviewDetail && "Overall status: "}<span className="capitalize">{request.status}</span>
         </span>
       </div>
 
@@ -689,7 +749,10 @@ function ApprovalSteps({ request }) {
 
   const describe = (step) => {
     if (step.status === "not_required") return step.label === "Manager" ? "Not needed (no department manager)" : "Not needed";
-    if (step.status === "pending") return closed ? "Not needed" : "Waiting";
+    if (step.status === "pending") {
+      if (closed) return "Not needed";
+      return step.label.toLowerCase() === request.my_step ? "Waiting for you" : "Pending";
+    }
     const verb = step.status === "approved" ? "Approved" : "Rejected";
     return `${verb}${step.by ? ` by ${step.by}` : ""}${step.at ? `, ${formatShortDate(step.at)}` : ""}`;
   };

@@ -201,12 +201,14 @@ export default function Dashboard() {
         <DashboardOverview user={user} hasPermission={hasPermission} />
       ) : (
         <>
-          <div className="dashq-page-heading">
-            <div>
-              <h1>{selectedModule.title}</h1>
-              {selectedModule.description && <p>{selectedModule.description}</p>}
+          {activeModule !== "leaves" && (
+            <div className="dashq-page-heading">
+              <div>
+                <h1>{selectedModule.title}</h1>
+                {selectedModule.description && <p>{selectedModule.description}</p>}
+              </div>
             </div>
-          </div>
+          )}
 
           <DashboardModuleContent
             activeModule={activeModule}
