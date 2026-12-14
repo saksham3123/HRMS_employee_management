@@ -74,15 +74,17 @@ router.get("/devices", async (req, res) => {
     orderBy: [{ user: { name: "asc" } }, { label: "asc" }],
   });
   const cutoff = Date.now() - staleMs;
-  res.json({ devices: devices.map((device) => ({
-    id: device.id,
-    label: device.label,
-    employee: device.user.name,
-    own: device.user.id === userId,
-    status: device.user.password_changed_at > device.created_at || !(device.last_seen_at?.getTime() > cutoff)
-      ? "unknown" : device.status,
-    lastSeen: device.last_seen_at,
-  })), idleSeconds });
+  res.json({
+    devices: devices.map((device) => ({
+      id: device.id,
+      label: device.label,
+      employee: device.user.name,
+      own: device.user.id === userId,
+      status: device.user.password_changed_at > device.created_at || !(device.last_seen_at?.getTime() > cutoff)
+        ? "unknown" : device.status,
+      lastSeen: device.last_seen_at,
+    })), idleSeconds
+  });
 });
 
 router.post("/devices", async (req, res) => {
