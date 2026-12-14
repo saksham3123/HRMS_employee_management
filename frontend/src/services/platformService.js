@@ -2,7 +2,7 @@
 // Uses its OWN token and session, separate from company users
 // (company login uses "token"/"user"; platform uses "platformToken"/"platformAdmin").
 
-const API_BASE_URL = "http://localhost:3000/api/platform";
+const API_BASE_URL = "/api/platform";
 
 const TOKEN_KEY = "platformToken";
 const ADMIN_KEY = "platformAdmin";

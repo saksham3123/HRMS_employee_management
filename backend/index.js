@@ -17,6 +17,8 @@ import announcementRoutes from "./routes/announcement.route.js";
 import activityRoutes from "./routes/activity.route.js";
 import leaveActionRoutes from "./routes/leaveAction.route.js";
 import { verifyMailer } from "./config/mailer.js";
+import path from "node:path"
+import { fileURLToPath } from "node:url";
 
 
 const app = express();
@@ -52,9 +54,18 @@ app.use("/api/leave-actions", leaveActionRoutes);
 
 
 
-app.get("/", (req, res) => {
-  res.send("backend running..");
+const frontendDist = fileURLToPath(new URL("../frontend/dist/", import.meta.url));
+
+app.use("/api", (_req, res) => {
+  res.status(404).json({ message: "API route not found" });
 });
+
+app.use(express.static(frontendDist));
+
+app.get(/.*/, (_req, res) => {
+  res.sendFile(path.join(frontendDist, "index.html"));
+});
+
 
 const port = process.env.PORT || 3000;
 

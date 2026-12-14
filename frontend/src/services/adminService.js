@@ -60,7 +60,7 @@ export const getMonthlyPayrollByEmployee = async (month, year) => {
 export const exportEmployeesExcel = async () => {
   const token = localStorage.getItem("token");
 
-  const response = await fetch("http://localhost:3000/api/admin/users/export", {
+  const response = await fetch("/api/admin/users/export", {
     headers: { Authorization: `Bearer ${token}` },
   });
 

@@ -1,6 +1,6 @@
 import { loginPathWithReturn } from "../utils/companyPath";
 
-const API_BASE_URL = "http://localhost:3000/api";
+const API_BASE_URL = "/api";
 
 export const apiRequest = async (endpoint, options = {}) => {
   const token = localStorage.getItem("token");

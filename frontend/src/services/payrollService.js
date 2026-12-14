@@ -60,7 +60,7 @@ export const getMyPayslip = (year, month) =>
 export const downloadPayrollRunCsv = async (runId) => {
   const token = localStorage.getItem("token");
   const response = await fetch(
-    `http://localhost:3000/api/admin/payroll/runs/${runId}/export.csv`,
+    `/api/admin/payroll/runs/${runId}/export.csv`,
     { headers: token ? { Authorization: `Bearer ${token}` } : {} }
   );
 

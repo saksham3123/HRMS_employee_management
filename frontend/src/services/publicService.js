@@ -1,5 +1,5 @@
 // Calls that need no login (the public landing and checkout pages).
-const API_BASE_URL = "http://localhost:3000/api/public";
+const API_BASE_URL = "/api/public";
 
 export const getPublicPlans = async () => {
   let response;

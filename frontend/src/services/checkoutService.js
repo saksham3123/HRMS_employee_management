@@ -1,4 +1,4 @@
-const API_BASE_URL = "http://localhost:3000/api/public";
+const API_BASE_URL = "/api/public";
 const RAZORPAY_SCRIPT_URL =
   "https://checkout.razorpay.com/v1/checkout.js";
 
