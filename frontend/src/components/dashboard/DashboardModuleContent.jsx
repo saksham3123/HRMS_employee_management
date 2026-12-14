@@ -17,6 +17,7 @@ import { exportEmployeesExcel } from "../../services/adminService";
 import ImportEmployees from "../admin/ImportEmployees";
 import EmailSettings from "../admin/settings/EmailSettings";
 import PlanBilling from "../admin/settings/PlanBilling";
+import DeviceActivity from "./DeviceActivity";
 
 const CompanyCalendar = lazy(() => import("./CompanyCalendar"));
 
@@ -48,6 +49,8 @@ export default function DashboardModuleContent({
     const [showImport, setShowImport] = useState(false);
   const [importBusy, setImportBusy] = useState(false);
   const canCreateEmployee = user?.role === "admin" && hasPermission("users.create");
+
+  if (activeModule === "deviceActivity") return <DeviceActivity />;
 
   // Access to each module is checked once, in pages/Dashboard.jsx, using
   // dashboardModules.js. Checks below only decide what's inside a module.

@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; form-action 'none'">
+  <title>Pair with PeopleDesk</title>
+  <style>
+    body { margin: 0; padding: 24px; font: 14px/1.5 system-ui, sans-serif; color: #11212d; background: #f4f5f5; }
+    h1 { margin: 0 0 8px; font-size: 22px; }
+    p { margin: 0 0 18px; }
+    label { display: block; font-weight: 600; }
+    input { width: 100%; box-sizing: border-box; margin: 6px 0 14px; padding: 10px; border: 1px solid #667882; border-radius: 8px; font: inherit; }
+    button { padding: 9px 14px; border: 1px solid #11212d; border-radius: 8px; font: inherit; font-weight: 600; color: #fff; background: #11212d; cursor: pointer; }
+    button:disabled { opacity: .6; }
+    :focus-visible { outline: 2px solid #385c79; outline-offset: 3px; }
+    #message { margin-top: 12px; overflow-wrap: anywhere; }
+  </style>
+  <script src="./pairing.js" defer></script>
+</head>
+<body>
+  <main>
+    <h1>Pair with PeopleDesk</h1>
+    <p>Paste the code from the Device activity page. Pairing starts sharing this laptop’s activity status while the tracker runs.</p>
+    <form>
+      <label for="code">Pairing code</label>
+      <input id="code" type="password" autocomplete="off" spellcheck="false" required autofocus>
+      <button type="submit">Pair laptop</button>
+    </form>
+    <p id="message" role="status"></p>
+  </main>
+</body>
+</html>

@@ -77,6 +77,13 @@ export const dashboardModules = [
     canAccess: (_user, has) => has("attendance.view.all"),
   },
   {
+    key: "deviceActivity",
+    title: "Device activity",
+    description: "See the latest activity status from linked laptops.",
+    icon: "bi-laptop",
+    canAccess: () => true,
+  },
+  {
     key: "payroll",
     title: "Payroll",
     description: "Salary scales, monthly payroll runs, approvals and reports.",

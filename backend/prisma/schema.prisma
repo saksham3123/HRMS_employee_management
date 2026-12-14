@@ -257,8 +257,24 @@ model users {
   announcements_created announcements[]
   leave_action_tokens  leave_action_tokens[]
   plan_upgrade_requests plan_upgrade_requests[]
+  activity_devices activity_devices[]
 
   @@index([organization_id])
+}
+
+model activity_devices {
+  id                 Int       @id @default(autoincrement())
+  user_id            Int
+  user               users     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  label              String    @db.VarChar(80)
+  pairing_hash       String?   @unique @db.VarChar(64)
+  pairing_expires_at DateTime  @db.Timestamptz(6)
+  token_hash         String?   @unique @db.VarChar(64)
+  status             String?   @db.VarChar(12)
+  last_seen_at       DateTime? @db.Timestamptz(6)
+  created_at         DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@index([user_id])
 }
 
 

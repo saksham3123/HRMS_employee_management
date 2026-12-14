@@ -4,6 +4,7 @@ import { useAuth } from "../../context/AuthContext";
 import { usePermissions } from "../../hooks/usePermissions";
 import { accessibleModules, findModule, modulePath } from "./dashboardModules";
 import ThemeToggle from "../common/ThemeToggle";
+import ActivityStatus from "./ActivityStatus";
 import { companyPath } from "../../utils/companyPath";
 import Swal from "sweetalert2";
 import Modal from "../common/Modal";
@@ -13,7 +14,7 @@ const ROLE_LABELS = { admin: "Admin", hr: "HR", manager: "Manager", employee: "E
 const NAVIGATION_GROUPS = [
   { label: "Workspace", keys: ["overview", "calendar", "planner"] },
   { label: "People", keys: ["team", "employees", "departments", "designations"] },
-  { label: "Attendance and leave", keys: ["attendance", "myAttendance", "leaves"] },
+  { label: "Attendance and leave", keys: ["attendance", "myAttendance", "deviceActivity", "leaves"] },
   { label: "Pay", keys: ["payroll", "myPayslip"] },
   { label: "Account and settings", keys: ["profile", "emailSettings", "plan"] },
 ];
@@ -142,6 +143,7 @@ export default function DashboardLayout({ children, activeItem = "overview" }) {
             )}
           </nav>
           <div className="dashq-top-actions">
+            <ActivityStatus key={user.id} user={user} />
             <ThemeToggle />
             <div className="dashq-account-menu" ref={accountMenuRef}>
               <button
