@@ -32,5 +32,10 @@
   },
   "dependencies": {
     "electron-squirrel-startup": "^1.0.1"
+  },
+  "overrides": {
+    "node-gyp": {
+      "tar": "8.0.2"
+    }
   }
 }

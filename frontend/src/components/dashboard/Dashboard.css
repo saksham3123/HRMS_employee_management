@@ -1115,6 +1115,20 @@
     background: #11212d;
 }
 
+.dashq-shell .dashq-activity-download {
+    text-decoration: none;
+}
+
+.dashq-shell .dashq-activity-download:focus-visible {
+    outline: 2px solid var(--hrms-primary);
+    outline-offset: 3px;
+}
+
+:root[data-theme="dark"] .dashq-shell .dashq-activity-download:hover {
+    background: var(--pd-dark-accent);
+    filter: brightness(.92);
+}
+
 .dashq-profile-button.is-secondary {
     border-color: var(--hrms-border);
     background: #fff;

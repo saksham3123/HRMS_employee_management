@@ -73,7 +73,15 @@ export default function DeviceActivity() {
   return (
     <div className="space-y-4">
       <section className="dashq-content-panel space-y-3" aria-labelledby="activity-pair">
-        <h2 id="activity-pair">Link your laptop</h2>
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+          <h2 id="activity-pair">Link your laptop</h2>
+          <a
+            className="dashq-profile-button is-primary dashq-activity-download inline-flex items-center whitespace-nowrap"
+            href="https://github.com/saksham3123/HRMS_employee_management/releases/download/activity-companion-v1.0.0/PeopleDesk.Activity-1.0.0.Setup.exe"
+          >
+            Download for Windows
+          </a>
+        </div>
         <p className="text-sm text-slate-600">Generate and copy a code, then choose <strong>Pair with PeopleDesk</strong> from the Windows tray menu. Check or paste the code and select <strong>Pair laptop</strong>. Codes expire after 10 minutes.</p>
         <p className="text-sm text-slate-600">A linked laptop reports activity while the companion is running. It only shares a status based on recent keyboard or mouse input.</p>
         <form className="flex flex-wrap items-end gap-3" onSubmit={issueCode}>
