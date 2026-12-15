@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { apiRequest } from "../../services/api";
+import { showToast } from "../../utils/showToast";
 
 const labels = { active: "Active", idle: "Idle", locked: "Idle · locked", unknown: "Status unavailable" };
 const button = "rounded-lg border border-slate-300 px-4 py-2 font-semibold text-slate-700 disabled:opacity-60";
@@ -85,8 +86,14 @@ export default function DeviceActivity() {
         {pairing && <div className="flex flex-wrap gap-2">
           <input aria-label="One-time pairing code" className="min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-2" value={pairing.code} readOnly onFocus={(event) => event.target.select()} />
           <button className={button} type="button" onClick={async () => {
-            try { await navigator.clipboard.writeText(pairing.code); }
-            catch { setActionError("Select the code and copy it manually."); }
+            try {
+              await navigator.clipboard.writeText(pairing.code);
+            } catch {
+              setActionError("Select the code and copy it manually.");
+              return;
+            }
+            setActionError("");
+            showToast({ title: "Code copied" });
           }}>Copy code</button>
         </div>}
         {actionError && <p role="alert" className="text-sm text-red-700">{actionError}</p>}
