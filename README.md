@@ -1,5 +1,7 @@
 # PeopleDesk – HR Management System
 
+[Live PeopleDesk demo](https://hrms-employee-management.onrender.com/)
+
 PeopleDesk is a full-stack Human Resource Management System (HRMS) for employee administration, attendance, leave, payroll, reporting hierarchies and company planning.
 
 It is built with **React, Node.js, Express and PostgreSQL**, and follows a REST API architecture with JWT authentication and permission-based access control.
