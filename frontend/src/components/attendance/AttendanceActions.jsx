@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { clockIn, clockOut } from "../../services/attendanceService";
+import { showSuccessAlert } from "../../utils/showSuccessAlert";
 
 const formatTime = (value) =>
   new Date(value).toLocaleTimeString("en-IN", {
@@ -15,9 +16,7 @@ export default function AttendanceActions({
   variant = "panel",
 }) {
   const [loading, setLoading] = useState(false);
-  const [message, setMessage] = useState("");
   const [error, setError] = useState("");
-  const statusRef = useRef(null);
 
   const hasClockedIn = Boolean(
   attendance?.login_time ?? attendance?.loginTime
@@ -25,20 +24,15 @@ export default function AttendanceActions({
 
   const hasClockedOut = Boolean(attendance?.logout_time ?? attendance?.logoutTime);
 
-  useEffect(() => {
-    if (variant === "inline" && hasClockedOut && message) statusRef.current?.focus();
-  }, [variant, hasClockedOut, message]);
-
   const handleClockIn = async () => {
     setLoading(true);
-    setMessage("");
     setError("");
 
     try {
       await clockIn();
       // The clock-in response carries no record; the refreshed attendance
       // shows the time the server saved.
-      setMessage("You're clocked in.");
+      void showSuccessAlert("Clocked in");
       await onAttendanceUpdated();
     } catch (err) {
       setError(err.message || "Unable to clock in.");
@@ -49,18 +43,18 @@ export default function AttendanceActions({
 
   const handleClockOut = async () => {
     setLoading(true);
-    setMessage("");
     setError("");
 
     try {
       const data = await clockOut();
       const record = data?.attendance;
-      setMessage(
+      void showSuccessAlert(
+        "Clocked out",
         record?.logout_time
           ? `Clocked out at ${formatTime(record.logout_time)}, ${Number(
               record.working_hours ?? 0
             ).toFixed(2)} hrs today.`
-          : "You're clocked out."
+          : undefined
       );
       await onAttendanceUpdated();
     } catch (err) {
@@ -102,12 +96,6 @@ export default function AttendanceActions({
           {loading && hasClockedIn ? "Clocking out…" : "Clock Out"}
         </button></>}
       </div>
-
-      {message && (
-        <p ref={statusRef} role="status" tabIndex={-1} className="mt-4 text-sm text-green-700">
-          {message}
-        </p>
-      )}
 
       {error && (
         <p role="alert" className="mt-4 text-sm text-red-600">

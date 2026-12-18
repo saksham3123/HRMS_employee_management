@@ -1,3 +1,4 @@
+import { showSuccessAlert } from "../utils/showSuccessAlert";
 
 import { useEffect, useState } from "react";
 import { useAuth } from "../context/AuthContext";
@@ -14,7 +15,6 @@ export default function EmployeeProfile() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
 
   useEffect(() => {
     const loadProfile = async () => {
@@ -44,7 +44,6 @@ export default function EmployeeProfile() {
   const handleSave = async (event) => {
     event.preventDefault();
     setError("");
-    setSuccess("");
     setSaving(true);
 
     try {
@@ -63,7 +62,7 @@ export default function EmployeeProfile() {
       }));
 
       setEditing(false);
-      setSuccess("Profile updated successfully.");
+      void showSuccessAlert("Profile updated");
     } catch (err) {
       setError(err.message || "Failed to update profile.");
     } finally {
@@ -86,11 +85,6 @@ export default function EmployeeProfile() {
         </p>
       )}
 
-      {success && (
-        <p role="status" className="dashq-profile-message is-success">
-          {success}
-        </p>
-      )}
 
       {loading ? (
         <div className="dashq-content-panel dashq-profile-loading">
@@ -185,7 +179,6 @@ export default function EmployeeProfile() {
                     email: profile.email ?? "",
                   });
                   setError("");
-                  setSuccess("");
                   setEditing(true);
                 }}
                 className="dashq-profile-button is-primary"

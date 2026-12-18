@@ -29,7 +29,6 @@ export default function DashboardModuleContent({
   onEmployeesImported,
   creatingEmployee,
   employeeError,
-  employeeSuccess,
   employees,
   employeesLoading,
   onDeleteEmployee,
@@ -100,14 +99,6 @@ export default function DashboardModuleContent({
             className="rounded-lg bg-red-50 p-4 text-sm text-red-700"
           >
             {employeeError}
-          </p>
-        )}
-        {employeeSuccess && (
-          <p
-            role="status"
-            className="rounded-lg bg-green-50 p-4 text-sm text-green-700"
-          >
-            {employeeSuccess}
           </p>
         )}
         <Modal

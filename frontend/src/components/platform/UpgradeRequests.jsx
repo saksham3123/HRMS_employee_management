@@ -1,3 +1,4 @@
+import { showSuccessAlert } from "../../utils/showSuccessAlert";
 import { useCallback, useEffect, useState } from "react";
 import Modal from "../common/Modal";
 import { decideUpgradeRequest, listUpgradeRequests } from "../../services/platformService";
@@ -99,7 +100,6 @@ export default function UpgradeRequests({ onChanged }) {
   const [requests, setRequests] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
   // { request, decision: "approved" | "rejected" } while the dialog is open
   const [deciding, setDeciding] = useState(null);
   const [saving, setSaving] = useState(false);
@@ -125,10 +125,9 @@ export default function UpgradeRequests({ onChanged }) {
   const handleDecide = async (note) => {
     setSaving(true);
     setError("");
-    setSuccess("");
     try {
       const result = await decideUpgradeRequest(deciding.request.id, deciding.decision, note);
-      setSuccess(result.message);
+      void showSuccessAlert("Upgrade decision saved", result.message);
       setDeciding(null);
       await load();
       if (deciding.decision === "approved") onChanged?.();
@@ -152,9 +151,6 @@ export default function UpgradeRequests({ onChanged }) {
 
       {error && (
         <p role="alert" className="mb-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>
-      )}
-      {success && (
-        <p role="status" className="mb-4 rounded-lg bg-green-50 px-4 py-3 text-sm text-green-700">{success}</p>
       )}
 
       <section className="dashq-content-panel">

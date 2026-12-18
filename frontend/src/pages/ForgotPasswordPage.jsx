@@ -1,3 +1,4 @@
+import { showSuccessAlert } from "../utils/showSuccessAlert";
 import { useState } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
 import AuthCard from "../components/auth/AuthCard";
@@ -24,7 +25,9 @@ export default function ForgotPasswordPage() {
 
     try {
       const data = await requestPasswordReset(email.trim(), slug);
-      setSentMessage(data?.message || "If an account exists for that email, a reset link has been sent to it.");
+      const message = data?.message || "If an account exists for that email, a reset link has been sent to it.";
+      setSentMessage(message);
+      void showSuccessAlert("Check your email", message);
     } catch (err) {
       setError(err.message || "Couldn't send the reset link. Try again.");
     } finally {
@@ -35,7 +38,7 @@ export default function ForgotPasswordPage() {
   if (sentMessage) {
     return (
       <AuthCard slug={slug} title="Check your email">
-        <div role="status" className="rounded-lg bg-green-50 p-4 text-sm leading-relaxed text-green-700">
+        <div role="status" className="rounded-lg bg-slate-50 p-4 text-sm leading-relaxed text-slate-700">
           <p>{sentMessage}</p>
           <p className="mt-2">
             The link works for 30 minutes. If nothing arrives in a few minutes, check your spam

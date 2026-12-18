@@ -453,19 +453,19 @@
 }
 
 :root[data-theme="dark"] .pd-calendar-form {
-  --pd-calendar-form-border: #253745;
-  --pd-calendar-form-panel: #182a37;
-  --pd-calendar-form-heading: #ccd0cf;
-  --pd-calendar-form-muted: #9ba8ab;
+  --pd-calendar-form-border: var(--pd-dark-border);
+  --pd-calendar-form-panel: var(--pd-dark-raised);
+  --pd-calendar-form-heading: var(--pd-dark-text);
+  --pd-calendar-form-muted: var(--pd-dark-muted);
 }
 
 :root[data-theme="dark"] .pd-calendar-all-day input,
 :root[data-theme="dark"] .pd-calendar-choice input {
-  accent-color: #ccd0cf;
+  accent-color: var(--pd-dark-text);
 }
 
 :root[data-theme="dark"] .pd-calendar-form-actions {
-  background: #182a37;
+  background: var(--pd-dark-raised);
 }
 
 .pd-calendar-form [aria-invalid="true"] {
@@ -502,27 +502,27 @@
 
 /* ---------- Dark theme (same palette as index.css) ---------- */
 :root[data-theme="dark"] .pd-fc {
-  --fc-border-color: #253745;
-  --fc-neutral-bg-color: #182a37;
-  --fc-page-bg-color: #11212d;
-  --fc-button-text-color: #ccd0cf;
-  --fc-button-bg-color: #253745;
-  --fc-button-border-color: #4a5c6a;
-  --fc-button-hover-bg-color: #2f4454;
-  --fc-button-hover-border-color: #4a5c6a;
-  --fc-button-active-bg-color: #4a5c6a;
-  --fc-button-active-border-color: #4a5c6a;
-  --fc-highlight-color: rgb(204 208 207 / 10%);
-  --pd-fc-text: #ccd0cf;
-  --pd-fc-muted: #9ba8ab;
-  --pd-fc-selected-bg: #ccd0cf;
-  --pd-fc-selected-text: #06141b;
+  --fc-border-color: var(--pd-dark-border);
+  --fc-neutral-bg-color: var(--pd-dark-raised);
+  --fc-page-bg-color: var(--pd-dark-surface);
+  --fc-button-text-color: var(--pd-dark-text);
+  --fc-button-bg-color: var(--pd-dark-raised);
+  --fc-button-border-color: var(--color-slate-300);
+  --fc-button-hover-bg-color: var(--pd-dark-border);
+  --fc-button-hover-border-color: var(--color-slate-300);
+  --fc-button-active-bg-color: var(--color-slate-300);
+  --fc-button-active-border-color: var(--color-slate-300);
+  --fc-highlight-color: rgb(255 255 255 / 7%);
+  --pd-fc-text: var(--pd-dark-text);
+  --pd-fc-muted: var(--pd-dark-muted);
+  --pd-fc-selected-bg: var(--pd-dark-accent);
+  --pd-fc-selected-text: var(--pd-dark-bg);
   --pd-fc-public: #fca5a5;
   --pd-fc-public-bg: rgb(239 68 68 / 14%);
   --pd-fc-company: #fcd34d;
   --pd-fc-company-bg: rgb(245 158 11 / 14%);
-  --pd-fc-event: #ccd0cf;
-  --pd-fc-event-bg: #253745;
+  --pd-fc-event: var(--pd-dark-text);
+  --pd-fc-event-bg: var(--pd-dark-raised);
   --pd-fc-broadcast: #c4b5fd;
   --pd-fc-broadcast-bg: rgb(139 92 246 / 16%);
 }
@@ -533,29 +533,26 @@
   color: var(--pd-fc-broadcast);
 }
 
-:root[data-theme="dark"] .pd-day-plan {
-  border-color: #253745;
-  background: #11212d;
-}
+:root[data-theme="dark"] .pd-day-plan,
 :root[data-theme="dark"] .pd-calendar-month-panel,
 :root[data-theme="dark"] .pd-calendar-day-panel {
-  border-color: #253745;
-  background: #11212d;
+  border-color: var(--pd-dark-border);
+  background: var(--dashq-glass, var(--pd-dark-surface));
 }
-:root[data-theme="dark"] .pd-calendar-toolbar > p { color: #9ba8ab; }
-:root[data-theme="dark"] .pd-calendar-toolbar > p i { color: #66d6b5; }
-:root[data-theme="dark"] .pd-calendar-upcoming { border-top-color: #253745; }
-:root[data-theme="dark"] .pd-calendar-upcoming h3 { color: #ccd0cf; }
-:root[data-theme="dark"] .pd-day-plan-allday { border-color: #253745; background: #182a37; color: #ccd0cf; }
-:root[data-theme="dark"] .pd-day-plan-hour { border-color: #253745; }
-:root[data-theme="dark"] .pd-day-plan-hour time { color: #9ba8ab; }
+:root[data-theme="dark"] .pd-calendar-toolbar > p { color: var(--pd-dark-muted); }
+:root[data-theme="dark"] .pd-calendar-toolbar > p i { color: var(--pd-dark-accent); }
+:root[data-theme="dark"] .pd-calendar-upcoming { border-top-color: var(--pd-dark-raised); }
+:root[data-theme="dark"] .pd-calendar-upcoming h3 { color: var(--pd-dark-text); }
+:root[data-theme="dark"] .pd-day-plan-allday { border-color: var(--pd-dark-border); background: var(--pd-dark-raised); color: var(--pd-dark-text); }
+:root[data-theme="dark"] .pd-day-plan-hour { border-color: var(--pd-dark-border); }
+:root[data-theme="dark"] .pd-day-plan-hour time { color: var(--pd-dark-muted); }
 :root[data-theme="dark"] .pd-day-plan-event { border-color: #33516c; background: #182e41; color: #c8dcf0; }
 :root[data-theme="dark"] .pd-day-plan-event span,
-:root[data-theme="dark"] .pd-day-plan-event p { color: #9ba8ab; }
+:root[data-theme="dark"] .pd-day-plan-event p { color: var(--pd-dark-muted); }
 :root[data-theme="dark"] .pd-day-plan-event.is-meeting { border-color: #454c79; background: #222c47; color: #c7d2fe; }
 :root[data-theme="dark"] .pd-day-plan-event.is-reminder { border-color: #795b28; background: #342a1a; color: #fde68a; }
 :root[data-theme="dark"] .pd-day-plan-event.is-broadcast { border-color: #59438b; background: #29213d; color: #ddd6fe; }
-:root[data-theme="dark"] .pd-day-plan-actions button { color: #ccd0cf; }
+:root[data-theme="dark"] .pd-day-plan-actions button { color: var(--pd-dark-text); }
 
 @media (max-width: 640px) {
   .pd-calendar-toolbar { align-items: stretch; flex-direction: column; }

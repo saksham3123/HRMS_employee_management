@@ -1,3 +1,4 @@
+import { showSuccessAlert } from "../../../utils/showSuccessAlert";
 import { useEffect, useState } from "react";
 import { useAuth } from "../../../context/AuthContext";
 import {
@@ -117,7 +118,7 @@ export default function EmailSettings() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [testing, setTesting] = useState(false);
-  const [message, setMessage] = useState(null); // { tone: "success" | "error", text }
+  const [message, setMessage] = useState(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -173,7 +174,7 @@ export default function EmailSettings() {
       const data = await saveSmtpSettings(payload);
       setSettings(data.settings);
       setForm(toForm(data.settings));
-      setMessage({ tone: "success", text: data.message });
+      void showSuccessAlert("Email settings saved", data.message);
     } catch (err) {
       setMessage({ tone: "error", text: err.message });
     } finally {
@@ -216,7 +217,7 @@ export default function EmailSettings() {
       setSettings(null);
       setForm(EMPTY);
       setPreset("custom");
-      setMessage({ tone: "success", text: data.message });
+      void showSuccessAlert("Email settings removed", data.message);
     } catch (err) {
       setMessage({ tone: "error", text: err.message });
     }
@@ -240,8 +241,8 @@ export default function EmailSettings() {
 
       {message && (
         <p
-          role={message.tone === "error" ? "alert" : "status"}
-          className={`rounded-lg p-3 text-sm ${message.tone === "error" ? "bg-red-50 text-red-700" : "bg-green-50 text-green-700"}`}
+          role="alert"
+          className="rounded-lg bg-red-50 p-3 text-sm text-red-700"
         >
           {message.text}
         </p>

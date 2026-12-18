@@ -5,15 +5,36 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; form-action 'none'">
   <title>Pair with PeopleDesk</title>
   <style>
-    body { margin: 0; padding: 24px; font: 14px/1.5 system-ui, sans-serif; color: #11212d; background: #f4f5f5; }
+    body {
+      box-sizing: border-box;
+      min-height: 100vh;
+      margin: 0;
+      padding: 16px;
+      font: 14px/1.5 system-ui, sans-serif;
+      color: #11212d;
+      background: linear-gradient(140deg, #d9eee4, #f2f6f9 75%);
+    }
+    main {
+      padding: 18px;
+      border: 1px solid rgb(255 255 255 / 90%);
+      border-radius: 16px;
+      background: rgb(255 255 255 / 76%);
+      backdrop-filter: blur(12px);
+      box-shadow: 0 8px 24px rgb(17 33 45 / 10%);
+    }
     h1 { margin: 0 0 8px; font-size: 22px; }
     p { margin: 0 0 18px; }
     label { display: block; font-weight: 600; }
     input { width: 100%; box-sizing: border-box; margin: 6px 0 14px; padding: 10px; border: 1px solid #667882; border-radius: 8px; font: inherit; }
     button { padding: 9px 14px; border: 1px solid #11212d; border-radius: 8px; font: inherit; font-weight: 600; color: #fff; background: #11212d; cursor: pointer; }
     button:disabled { opacity: .6; }
+    button:hover:not(:disabled) { background: #253745; }
+    @media (prefers-reduced-motion: no-preference) {
+      button { transition: background-color 160ms ease; }
+    }
     :focus-visible { outline: 2px solid #385c79; outline-offset: 3px; }
-    #message { margin-top: 12px; overflow-wrap: anywhere; }
+    #message { margin: 12px 0 0; overflow-wrap: anywhere; }
+    #message:empty { margin: 0; }
   </style>
   <script src="./pairing.js" defer></script>
 </head>

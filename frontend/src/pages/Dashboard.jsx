@@ -21,6 +21,7 @@ import {
   updateEmployee,
 } from "../services/adminService";
 import { companyPath } from "../utils/companyPath";
+import { showSuccessAlert } from "../utils/showSuccessAlert";
 import "../components/dashboard/Dashboard.css";
 
 export default function Dashboard() {
@@ -37,7 +38,6 @@ export default function Dashboard() {
   const [employees, setEmployees] = useState([]);
   const [employeesLoading, setEmployeesLoading] = useState(false);
   const [employeeError, setEmployeeError] = useState("");
-  const [employeeSuccess, setEmployeeSuccess] = useState("");
   const [creatingEmployee, setCreatingEmployee] = useState(false);
   const [deletingEmployeeId, setDeletingEmployeeId] = useState(null);
   const [updatingRoleId, setUpdatingRoleId] = useState(null);
@@ -136,11 +136,9 @@ export default function Dashboard() {
   const handleCreateEmployee = async (employeeData) => {
     setCreatingEmployee(true);
     setEmployeeError("");
-    setEmployeeSuccess("");
 
     try {
       await createEmployee(employeeData);
-      setEmployeeSuccess("Employee created successfully.");
       await fetchEmployees();
     } catch (error) {
       setEmployeeError(error.message || "Failed to create employee.");
@@ -153,11 +151,10 @@ export default function Dashboard() {
   const handleDeleteEmployee = async (employeeId) => {
     setDeletingEmployeeId(employeeId);
     setEmployeeError("");
-    setEmployeeSuccess("");
 
     try {
       await deleteEmployee(employeeId);
-      setEmployeeSuccess("Employee deactivated successfully.");
+      void showSuccessAlert("Employee deactivated");
       await fetchEmployees();
     } catch (error) {
       setEmployeeError(error.message || "Failed to deactivate employee.");
@@ -173,11 +170,18 @@ export default function Dashboard() {
   ) => {
     setUpdatingRoleId(userId);
     setEmployeeError("");
-    setEmployeeSuccess("");
 
     try {
       await updateEmployee(employeeId, { role });
-      setEmployeeSuccess("User role updated successfully.");
+
+      const roleLabels = {
+        employee: "Employee",
+        manager: "Manager",
+        hr: "HR",
+        admin: "Admin",
+      };
+
+      void showSuccessAlert(`Role changed to ${roleLabels[role] ?? role}`);
       await fetchEmployees();
     } catch (error) {
       setEmployeeError(error.message || "Failed to update user role.");
@@ -218,7 +222,6 @@ export default function Dashboard() {
             onEmployeesImported={fetchEmployees}
             creatingEmployee={creatingEmployee}
             employeeError={employeeError}
-            employeeSuccess={employeeSuccess}
             employees={employees}
             employeesLoading={employeesLoading}
             onDeleteEmployee={handleDeleteEmployee}

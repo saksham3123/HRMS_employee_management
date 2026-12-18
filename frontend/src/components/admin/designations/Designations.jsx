@@ -1,3 +1,4 @@
+import { showSuccessAlert } from "../../../utils/showSuccessAlert";
 import { useEffect, useState } from "react";
 import designationService from "../../../services/designationService";
 import DesignationForm from "./DesignationForm";
@@ -26,7 +27,6 @@ function Designations({
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState("");
-    const [success, setSuccess] = useState("");
 
     const fetchDesignations = async () => {
         try {
@@ -67,7 +67,6 @@ function Designations({
     setSelectedDesignation(null);
     setShowForm(true);
     setError("");
-    setSuccess("");
   };
 
 
@@ -76,7 +75,6 @@ function Designations({
     setSelectedDesignation(designation);
     setShowForm(true);
     setError("");
-    setSuccess("");
   };
 
 
@@ -84,7 +82,6 @@ function Designations({
     try {
       setSaving(true);
       setError("");
-      setSuccess("");
 
       if (selectedDesignation) {
         await designationService.update(
@@ -92,11 +89,11 @@ function Designations({
           formData
         );
 
-        setSuccess("Designation updated successfully.");
+        void showSuccessAlert("Designation updated", formData.title);
       } else {
         await designationService.create(formData);
 
-        setSuccess("Designation created successfully.");
+        void showSuccessAlert("Designation added", formData.title);
       }
 
       setShowForm(false);
@@ -123,11 +120,10 @@ function Designations({
 
     try {
       setError("");
-      setSuccess("");
 
       await designationService.delete(designation.id);
 
-      setSuccess("Designation deleted successfully.");
+      void showSuccessAlert("Designation deleted", designation.title);
 
       setLoading(true);
       await fetchDesignations();
@@ -166,11 +162,6 @@ function Designations({
         </div>
       )}
 
-      {success && (
-        <div className="rounded-lg bg-green-50 p-3 text-sm text-green-700">
-          {success}
-        </div>
-      )}
 
       <Modal
         open={showForm}

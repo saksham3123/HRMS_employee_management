@@ -1,3 +1,4 @@
+import { showSuccessAlert } from "../../utils/showSuccessAlert";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Navigate, useParams } from "react-router-dom";
 import PlatformLayout from "../../components/platform/PlatformLayout";
@@ -27,7 +28,6 @@ export default function PlatformDashboard() {
   const [plans, setPlans] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
 
   const [showCreateForm, setShowCreateForm] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -67,7 +67,6 @@ export default function PlatformDashboard() {
   if (messageSection !== section) {
     setMessageSection(section);
     setError("");
-    setSuccess("");
   }
 
   // The details panel opens above the table; bring it into view, since the
@@ -82,13 +81,10 @@ export default function PlatformDashboard() {
   const handleCreate = async (payload) => {
     setSaving(true);
     setError("");
-    setSuccess("");
 
     try {
       const result = await createOrganization(payload);
-      setSuccess(
-        `${result.organization.name} created. Its admin (${result.admin.email}) can now log in at /login.`
-      );
+      void showSuccessAlert("Organization created", `${result.organization.name}’s admin (${result.admin.email}) can now log in at /login.`);
       setShowCreateForm(false);
       await loadData();
     } catch (err) {
@@ -100,7 +96,7 @@ export default function PlatformDashboard() {
 
   const handleTableChanged = useCallback(async () => {
     setError("");
-    setSuccess("Changes saved.");
+    void showSuccessAlert("Organization updated");
     await loadData();
   }, [loadData]);
 
@@ -134,7 +130,6 @@ export default function PlatformDashboard() {
                 onClick={() => {
                   setShowCreateForm(true);
                   setError("");
-                  setSuccess("");
                 }}
                 className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700"
               >
@@ -146,11 +141,6 @@ export default function PlatformDashboard() {
           {error && !showCreateForm && (
             <p role="alert" className="mb-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">
               {error}
-            </p>
-          )}
-          {success && (
-            <p role="status" className="mb-4 rounded-lg bg-green-50 px-4 py-3 text-sm text-green-700">
-              {success}
             </p>
           )}
 

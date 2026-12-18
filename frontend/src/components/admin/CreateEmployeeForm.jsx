@@ -1,5 +1,6 @@
 
 import { useState } from "react";
+import { showSuccessAlert } from "../../utils/showSuccessAlert";
 
 // Rendered inside a Modal (see DashboardModuleContent). onCreated runs after
 // a successful save so the parent can close the modal.
@@ -23,6 +24,7 @@ export default function CreateEmployeeForm({
 
     try {
       await onCreate({ name, email, phone, password, role });
+      void showSuccessAlert("Employee added", name);
       onCreated?.();
     } catch (err) {
       setError(err.message || "Failed to create employee account.");

@@ -1,3 +1,4 @@
+import { showSuccessAlert } from "../utils/showSuccessAlert";
 import { useCallback, useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
@@ -99,7 +100,6 @@ export default function LeaveManagement() {
   const [reviewFilters, setReviewFilters] = useState({});
   const [myFilters, setMyFilters] = useState({});
   const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
   const [leaveTypesError, setLeaveTypesError] = useState("");
   const [showApply, setShowApply] = useState(() => canApply && Boolean(location.state?.applyForLeave));
 
@@ -188,7 +188,6 @@ export default function LeaveManagement() {
   const handleSubmit = async (event) => {
     event.preventDefault();
     setError("");
-    setSuccess("");
 
     if (form.endDate < form.startDate) {
       setError("End date cannot be before the start date.");
@@ -206,7 +205,7 @@ export default function LeaveManagement() {
         }),
       });
 
-      setSuccess("Leave request submitted. It's now waiting for review.");
+      void showSuccessAlert("Leave request submitted", "It’s now waiting for review.");
       setShowApply(false);
       setForm({
         leaveTypeId: "",
@@ -256,7 +255,6 @@ export default function LeaveManagement() {
     }
 
     setError("");
-    setSuccess("");
     setReviewingId(request.id);
 
     try {
@@ -268,7 +266,7 @@ export default function LeaveManagement() {
         }),
       });
 
-      setSuccess(`${request.employee_name}: ${data?.message ?? `request ${status}.`}`);
+      void showSuccessAlert("Leave decision saved", `${request.employee_name}: ${data?.message ?? `request ${status}.`}`);
       setReviewRemarks((previous) => ({
         ...previous,
         [request.id]: "",
@@ -332,11 +330,6 @@ export default function LeaveManagement() {
         </div>
       )}
 
-      {success && (
-        <div role="status" className="mb-4 rounded-lg bg-green-50 p-4 text-sm text-green-700">
-          {success}
-        </div>
-      )}
 
       <div className="space-y-6">
         {canSeeRequests && (
@@ -596,7 +589,6 @@ export default function LeaveManagement() {
               type="button"
               onClick={() => {
                 setError("");
-                setSuccess("");
                 setShowApply(true);
               }}
               className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700"

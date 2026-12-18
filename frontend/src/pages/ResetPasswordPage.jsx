@@ -1,3 +1,4 @@
+import { showSuccessAlert } from "../utils/showSuccessAlert";
 import { useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import AuthCard from "../components/auth/AuthCard";
@@ -41,7 +42,9 @@ export default function ResetPasswordPage() {
     setLoading(true);
     try {
       const data = await resetPassword(token, newPassword);
-      setDone(data?.message || "Password reset. You can now sign in.");
+      const message = data?.message || "Password reset. You can now sign in.";
+      setDone(message);
+      void showSuccessAlert("Password changed", message);
     } catch (err) {
       // Used, expired or made-up link: there's nothing to retry on this page.
       if (/link/i.test(err.message || "")) setLinkProblem(true);
@@ -54,7 +57,7 @@ export default function ResetPasswordPage() {
   if (done) {
     return (
       <AuthCard slug={slug} title="Password changed">
-        <p role="status" className="rounded-lg bg-green-50 p-4 text-sm text-green-700">
+        <p role="status" className="rounded-lg bg-slate-50 p-4 text-sm text-slate-700">
           {done} You've been signed out on your other devices.
         </p>
         <Link

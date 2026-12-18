@@ -56,7 +56,11 @@ input[type="reset"],
 .pd-swal-popup {
   width: min(440px, calc(100vw - 32px));
   padding: 28px 24px 22px;
-  border-radius: 16px;
+  border: 1px solid rgb(255 255 255 / 86%);
+  border-radius: 22px;
+  background: rgb(253 254 255 / 94%);
+  backdrop-filter: blur(18px) saturate(140%);
+  box-shadow: 0 18px 48px rgb(17 33 45 / 24%);
   font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   color: #06141b;
 }
@@ -172,6 +176,53 @@ input[type="reset"],
     transition: none !important;
   }
 }
+
+/* Shared depth and color for the public, sign-in, and dashboard surfaces. */
+.pd-auth.pd-auth {
+  background: radial-gradient(ellipse at 15% 12%, #d9eee4, transparent 55%),
+    radial-gradient(ellipse at 90% 85%, #dce9f3, transparent 58%), #f6f8f7;
+}
+
+.pd-auth.pd-auth > .bg-white {
+  background: rgb(255 255 255 / 76%);
+  backdrop-filter: blur(16px);
+  box-shadow: 0 20px 60px rgb(17 33 45 / 12%);
+}
+
+.pd-landing.pdh.pdh {
+  background: radial-gradient(ellipse at 82% 2%, #d8eee1, transparent 34rem),
+    radial-gradient(ellipse at 4% 9%, #f6ecda, transparent 30rem), var(--pd-paper);
+}
+
+.pdh .pdc-summary,
+.pdh .pdc-form {
+  background: rgb(255 255 255 / 82%);
+  backdrop-filter: blur(14px);
+}
+
+:root[data-theme="dark"] .pd-auth.pd-auth {
+  background: radial-gradient(ellipse at 15% 12%, #272727, transparent 55%),
+    radial-gradient(ellipse at 90% 85%, #1f1f1f, transparent 58%), var(--pd-dark-bg);
+}
+
+:root[data-theme="dark"] .pd-auth.pd-auth > .bg-white {
+  background: rgb(25 25 25 / 92%);
+  border-color: var(--pd-dark-border);
+}
+
+:root[data-theme="dark"] .pd-auth :is(h1, .text-slate-900) {
+  color: var(--pd-dark-text);
+}
+
+:root[data-theme="dark"] .pd-auth :is(.text-slate-500, .text-slate-600, .text-slate-700, .text-gray-700) {
+  color: var(--pd-dark-muted);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :is(.dashq-shell, .pd-auth, .pd-landing) :is(button, input, select, .pd-btn) {
+    transition: background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease, color 160ms ease;
+  }
+}
 /* Pop-up forms (components/common/Modal.jsx). */
 .pd-modal {
   width: min(560px, calc(100vw - 32px));
@@ -191,6 +242,7 @@ input[type="reset"],
 }
 
 .pd-modal::backdrop {
+  backdrop-filter: blur(4px);
   background: rgb(15 23 42 / 45%);
 }
 
@@ -276,55 +328,52 @@ input[type="reset"],
 }
 
 /* ---------- Dark theme ----------
-   <html data-theme="dark"> (src/hooks/useTheme.js). Palette: #06141B
-   #11212D #253745 #4A5C6A #9BA8AB #CCD0CF. The darkest two carry the page
-   and panels; #CCD0CF is kept for text and the few accents (primary
-   buttons, active states, links); #4A5C6A only for borders. The public landing pages keep their own light look. */
+   Neutral surfaces with separate status colors. */
 :root[data-theme="dark"] {
   color-scheme: dark;
 
-  --pd-dark-bg: #06141b;
-  --pd-dark-surface: #11212d;
-  --pd-dark-raised: #253745;
-  --pd-dark-border: #253745;
-  --pd-dark-text: #ccd0cf;
-  --pd-dark-muted: #9ba8ab;
-  --pd-dark-accent: #ccd0cf;
+  --pd-dark-bg: #0a0a0a;
+  --pd-dark-surface: #191919;
+  --pd-dark-raised: #262626;
+  --pd-dark-border: #383838;
+  --pd-dark-text: #efefef;
+  --pd-dark-muted: #b4b4b4;
+  --pd-dark-accent: #d5d5d5;
 
   /* Tailwind scales, flipped so light tints become dark ones and dark
      text becomes light text. */
-  --color-slate-50: #182a37;
-  --color-slate-100: #1e3140;
-  --color-slate-200: #253745;
-  --color-slate-300: #4a5c6a;
-  --color-slate-400: #9ba8ab;
-  --color-slate-500: #9ba8ab;
-  --color-slate-600: #b3bcbd;
-  --color-slate-700: #ccd0cf;
-  --color-slate-800: #ccd0cf;
-  --color-slate-900: #e4e7e6;
-  --color-slate-950: #f1f3f2;
-  --color-gray-50: #182a37;
-  --color-gray-100: #1e3140;
-  --color-gray-200: #253745;
-  --color-gray-300: #4a5c6a;
-  --color-gray-400: #9ba8ab;
-  --color-gray-500: #9ba8ab;
-  --color-gray-600: #b3bcbd;
-  --color-gray-700: #ccd0cf;
-  --color-gray-800: #ccd0cf;
-  --color-gray-900: #e4e7e6;
+  --color-slate-50: #1c1c1c;
+  --color-slate-100: #222222;
+  --color-slate-200: #262626;
+  --color-slate-300: #565656;
+  --color-slate-400: #b4b4b4;
+  --color-slate-500: #b4b4b4;
+  --color-slate-600: #cacaca;
+  --color-slate-700: #efefef;
+  --color-slate-800: #efefef;
+  --color-slate-900: #e7e7e7;
+  --color-slate-950: #fafafa;
+  --color-gray-50: #1c1c1c;
+  --color-gray-100: #222222;
+  --color-gray-200: #262626;
+  --color-gray-300: #565656;
+  --color-gray-400: #b4b4b4;
+  --color-gray-500: #b4b4b4;
+  --color-gray-600: #cacaca;
+  --color-gray-700: #efefef;
+  --color-gray-800: #efefef;
+  --color-gray-900: #e7e7e7;
 
-  --color-blue-50: #182a37;
-  --color-blue-100: #1e3140;
-  --color-blue-200: #253745;
-  --color-blue-300: #4a5c6a;
-  --color-blue-400: #6f8088;
-  --color-blue-500: #9ba8ab;
-  --color-blue-600: #ccd0cf;
-  --color-blue-700: #e4e7e6;
-  --color-blue-800: #f1f3f2;
-  --color-blue-900: #f1f3f2;
+  --color-blue-50: #1c1c1c;
+  --color-blue-100: #222222;
+  --color-blue-200: #262626;
+  --color-blue-300: #565656;
+  --color-blue-400: #929292;
+  --color-blue-500: #b4b4b4;
+  --color-blue-600: #efefef;
+  --color-blue-700: #e7e7e7;
+  --color-blue-800: #fafafa;
+  --color-blue-900: #fafafa;
 
   /* Status colours: tinted fills with light text. */
   --color-red-50: rgb(239 68 68 / 14%);
@@ -373,18 +422,18 @@ input[type="reset"],
 }
 
 :root[data-theme="dark"] :is(.border-slate-300, .border-gray-300) {
-  border-color: #4a5c6a !important;
+  border-color: #565656 !important;
 }
 
 /* Form fields inside the app (the landing page styles its own). */
 :root[data-theme="dark"] :is(.dashq-shell, .pd-modal, .pd-auth) :is(input, select, textarea) {
-  border-color: #4a5c6a !important;
+  border-color: #565656 !important;
   background-color: var(--pd-dark-raised);
   color: var(--pd-dark-text);
 }
 
 :root[data-theme="dark"] :is(.dashq-shell, .pd-modal, .pd-auth) :is(input, textarea)::placeholder {
-  color: #9ba8ab;
+  color: #b4b4b4;
 }
 
 :root[data-theme="dark"] .pd-modal {
@@ -394,7 +443,7 @@ input[type="reset"],
 }
 
 :root[data-theme="dark"] .pd-modal::backdrop {
-  background: rgb(3 10 14 / 72%);
+  background: rgb(0 0 0 / 72%);
 }
 
 :root[data-theme="dark"] .pd-modal .pd-modal-head {
@@ -416,7 +465,8 @@ input[type="reset"],
 }
 
 :root[data-theme="dark"] .pd-swal-popup {
-  background: var(--pd-dark-surface);
+  background: rgb(28 28 28 / 94%);
+  border-color: rgb(210 210 210 / 22%);
   color: var(--pd-dark-text);
 }
 
@@ -434,7 +484,7 @@ input[type="reset"],
 }
 
 :root[data-theme="dark"] .pd-swal-popup .pd-swal-actions .pd-swal-button.is-primary:hover {
-  background: #e4e7e6 !important;
+  background: #e7e7e7 !important;
 }
 
 :root[data-theme="dark"] .pd-swal-popup .pd-swal-actions .pd-swal-button.is-secondary {

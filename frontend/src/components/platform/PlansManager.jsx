@@ -1,3 +1,4 @@
+import { showSuccessAlert } from "../../utils/showSuccessAlert";
 import { useState } from "react";
 import { createPlan, updatePlan, updatePlanStatus } from "../../services/platformService";
 import { formatRupees } from "../../services/publicService";
@@ -52,13 +53,11 @@ export default function PlansManager({ plans, loading, onChanged }) {
   const [saving, setSaving] = useState(false);
   const [busyId, setBusyId] = useState(null);
   const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
 
   const openForm = (plan) => {
     setEditing(plan ?? "new");
     setForm(plan ? toForm(plan) : emptyForm);
     setError("");
-    setSuccess("");
   };
 
   const handleChange = (event) => {
@@ -70,15 +69,14 @@ export default function PlansManager({ plans, loading, onChanged }) {
     event.preventDefault();
     setSaving(true);
     setError("");
-    setSuccess("");
 
     try {
       if (editing === "new") {
         await createPlan({ ...toPayload(form), code: form.code.trim().toLowerCase() });
-        setSuccess(`${form.name.trim()} created.`);
+        void showSuccessAlert("Plan created", form.name.trim());
       } else {
         await updatePlan(editing.id, toPayload(form));
-        setSuccess(`${form.name.trim()} saved.`);
+        void showSuccessAlert("Plan updated", form.name.trim());
       }
       setEditing(null);
       await onChanged();
@@ -113,10 +111,9 @@ export default function PlansManager({ plans, loading, onChanged }) {
 
     setBusyId(plan.id);
     setError("");
-    setSuccess("");
     try {
       await updatePlanStatus(plan.id, !plan.is_active);
-      setSuccess(hiding ? `${plan.name} is no longer offered.` : `${plan.name} is offered again.`);
+      void showSuccessAlert(hiding ? "Plan hidden" : "Plan restored", plan.name);
       await onChanged();
     } catch (err) {
       setError(err.message || "Couldn't update the plan.");
@@ -144,11 +141,6 @@ export default function PlansManager({ plans, loading, onChanged }) {
       {error && !editing && (
         <p role="alert" className="mb-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">
           {error}
-        </p>
-      )}
-      {success && (
-        <p role="status" className="mb-4 rounded-lg bg-green-50 px-4 py-3 text-sm text-green-700">
-          {success}
         </p>
       )}
 

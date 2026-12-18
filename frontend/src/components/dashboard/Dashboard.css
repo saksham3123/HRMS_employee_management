@@ -709,6 +709,149 @@
     background: #10523e;
 }
 
+.dashq-shell.dashq-shell {
+    --dashq-canvas: #eef1f8;
+    --dashq-sky: #c6d9f4;
+    --dashq-ambient-left: #c5e8e2;
+    --dashq-violet: #e5d9f5;
+    --dashq-glass: rgb(255 255 255 / 72%);
+    --dashq-chrome: rgb(248 251 255 / 82%);
+    --dashq-drawer: #f5f8fc;
+    --dashq-edge: rgb(255 255 255 / 90%);
+    --dashq-shadow: rgb(38 64 106 / 12%);
+    --dashq-selection: rgb(66 120 203 / 14%);
+    --dashq-selection-edge: rgb(66 120 203 / 16%);
+    --dashq-selection-ink: #1e4d84;
+    background:
+        radial-gradient(ellipse at 82% 0%, var(--dashq-sky), transparent 54%),
+        radial-gradient(ellipse at 3% 32%, var(--dashq-ambient-left), transparent 46%),
+        radial-gradient(ellipse at 92% 94%, var(--dashq-violet), transparent 52%),
+        var(--dashq-canvas);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Manrope, system-ui, sans-serif;
+}
+
+:root[data-theme="dark"] .dashq-shell.dashq-shell {
+    --hrms-accent: #333333;
+    --dashq-canvas: var(--pd-dark-bg);
+    --dashq-sky: #242424;
+    --dashq-ambient-left: #141414;
+    --dashq-violet: #202020;
+    --dashq-glass: rgb(29 29 29 / 82%);
+    --dashq-chrome: rgb(18 18 18 / 86%);
+    --dashq-drawer: var(--pd-dark-surface);
+    --dashq-edge: rgb(210 210 210 / 17%);
+    --dashq-shadow: rgb(0 0 0 / 34%);
+    --dashq-selection: rgb(180 180 180 / 14%);
+    --dashq-selection-edge: rgb(200 200 200 / 22%);
+    --dashq-selection-ink: var(--pd-dark-text);
+}
+
+:root[data-theme="dark"] .dashq-shell .dashq-primary-action:hover:not(:disabled) {
+    background: #454545;
+}
+
+.dashq-shell .dashq-main :is(.dashq-topbar, .dashq-account-dropdown) {
+    background: var(--dashq-chrome);
+    border-color: var(--dashq-edge);
+    backdrop-filter: blur(18px) saturate(145%);
+}
+
+.dashq-shell .dashq-main :is(.dashq-content-panel, .dashq-stat-card, section.bg-white) {
+    background: var(--dashq-glass);
+    border-color: var(--dashq-edge);
+    border-radius: 20px;
+    box-shadow: 0 9px 24px var(--dashq-shadow), inset 0 1px 0 var(--dashq-edge);
+    background-clip: padding-box;
+}
+
+:root[data-theme="dark"] .dashq-shell .dashq-main section.bg-white {
+    background-color: var(--dashq-glass) !important;
+}
+
+.dashq-shell .dashq-sidebar .dashq-nav-item {
+    border: 1px solid transparent;
+    border-radius: 12px;
+}
+
+:root .dashq-shell .dashq-sidebar .dashq-nav-item:is(:hover, .active) {
+    background: var(--dashq-selection);
+    border-color: var(--dashq-selection-edge);
+    color: var(--dashq-selection-ink);
+}
+
+.dashq-shell .dashq-nav-item.active {
+    font-weight: 700;
+}
+
+.dashq-shell .dashq-active-marker {
+    display: none;
+}
+
+.dashq-shell .dashq-main .dashq-page-heading {
+    flex-wrap: wrap;
+    gap: 12px 20px;
+}
+
+.dashq-shell .dashq-main .dashq-page-heading h1 {
+    font-size: clamp(1.55rem, 1.1rem + 1.5vw, 2.35rem);
+    letter-spacing: -.035em;
+    text-wrap: balance;
+}
+
+.dashq-shell ::selection {
+    background: var(--dashq-selection-ink);
+    color: var(--dashq-drawer);
+}
+
+@media (min-width: 761px) {
+    :root .dashq-shell .dashq-sidebar {
+        inset: 12px auto 12px 12px;
+        width: 246px;
+        border: 1px solid var(--dashq-edge);
+        border-radius: 22px;
+        background: var(--dashq-chrome);
+        backdrop-filter: blur(18px) saturate(145%);
+        box-shadow: 0 10px 32px var(--dashq-shadow);
+    }
+
+    .dashq-shell .dashq-main .dashq-topbar {
+        top: 12px;
+        height: 64px;
+        margin: 12px 16px 0;
+        padding-inline: 20px;
+        border: 1px solid var(--dashq-edge);
+        border-radius: 18px;
+        box-shadow: 0 8px 24px var(--dashq-shadow);
+    }
+}
+
+@media (max-width: 760px) {
+    :root .dashq-shell .dashq-sidebar {
+        background: var(--dashq-drawer);
+    }
+
+    .dashq-shell .dashq-main .dashq-topbar {
+        gap: 8px;
+    }
+
+    .dashq-shell .dashq-breadcrumb {
+        min-width: 0;
+        overflow: hidden;
+    }
+
+    .dashq-shell .dashq-breadcrumb :is(strong, a) {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .dashq-shell :is(.dashq-sidebar, .dashq-nav-item, .dashq-theme-toggle) {
+        transition: none;
+    }
+}
+
 .dashq-overview-quick {
     display: grid;
     gap: 8px;
@@ -1391,7 +1534,7 @@
 }
 
 :root[data-theme="dark"] .dashq-brand-light {
-    color: #9ba8ab
+    color: #b4b4b4
 }
 
 :root[data-theme="dark"] :is(.dashq-nav-item:hover, .dashq-nav-item.active) {
@@ -1488,17 +1631,17 @@
 }
 
 :root[data-theme="dark"] .dashq-theme-toggle:hover {
-    border-color: #4a5c6a;
+    border-color: #565656;
     background: var(--pd-dark-raised);
     color: var(--pd-dark-accent)
 }
 
 :root[data-theme="dark"] .dashq-nav {
-    scrollbar-color: #4a5c6a transparent
+    scrollbar-color: #565656 transparent
 }
 
 :root[data-theme="dark"] .dashq-mobile-scrim {
-    background: rgb(3 10 14 / 72%)
+    background: rgb(0 0 0 / 72%)
 }
 
 /* DataTables (employee and company tables). */

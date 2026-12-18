@@ -1,3 +1,4 @@
+import { showSuccessAlert } from "../../../utils/showSuccessAlert";
 
 import { useEffect, useState } from "react";
 import departmentService from "../../../services/departmentServices";
@@ -28,7 +29,6 @@ function Departments({
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
 
   const fetchDepartments = async () => {
     try {
@@ -64,7 +64,6 @@ function Departments({
   const openForm = async (department) => {
     setSelectedDepartment(department);
     setError("");
-    setSuccess("");
     try {
       setManagers((await departmentService.getManagerOptions()).managers ?? []);
     } catch (err) {
@@ -82,7 +81,6 @@ function Departments({
     try {
       setSaving(true);
       setError("");
-      setSuccess("");
 
       if (selectedDepartment) {
         await departmentService.update(
@@ -90,11 +88,19 @@ function Departments({
           formData
         );
 
-        setSuccess("Department updated successfully.");
+        const previousManager = selectedDepartment.manager?.employee_id ?? null;
+        const nextManager = formData.manager_employee_id;
+        let title = "Department updated";
+        if (previousManager !== nextManager) {
+          if (nextManager === null) title = "Department manager removed";
+          else if (previousManager === null) title = "Department manager assigned";
+          else title = "Department manager changed";
+        }
+        void showSuccessAlert(title, formData.name);
       } else {
         await departmentService.create(formData);
 
-        setSuccess("Department created successfully.");
+        void showSuccessAlert("Department added", formData.name);
       }
 
       setShowForm(false);
@@ -121,11 +127,10 @@ function Departments({
 
     try {
       setError("");
-      setSuccess("");
 
       await departmentService.delete(department.id);
 
-      setSuccess("Department deleted successfully.");
+      void showSuccessAlert("Department deleted", department.name);
 
       setLoading(true);
       await fetchDepartments();
@@ -165,11 +170,6 @@ function Departments({
         </div>
       )}
 
-      {success && (
-        <div className="rounded-lg bg-green-50 p-3 text-sm text-green-700">
-          {success}
-        </div>
-      )}
 
       <Modal
         open={showForm}

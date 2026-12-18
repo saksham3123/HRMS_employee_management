@@ -1,3 +1,4 @@
+import { showSuccessAlert } from "../utils/showSuccessAlert";
 import { useEffect, useState } from "react";
 import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import AuthCard from "../components/auth/AuthCard";
@@ -89,6 +90,7 @@ export default function LeaveActionPage() {
     try {
       const data = await decideLeaveAction(token, decision, comment.trim());
       setResult(data);
+      void showSuccessAlert("Leave decision saved", data.message);
     } catch (error) {
       setSaveError(error.message || "Couldn't save your decision. Try again.");
     } finally {
@@ -140,7 +142,7 @@ export default function LeaveActionPage() {
     const final = result.status !== "pending";
     return (
       <AuthCard slug={slug} title={final ? `Leave ${result.status}` : "Decision saved"}>
-        <p role="status" className="rounded-lg bg-green-50 p-4 text-sm leading-relaxed text-green-700">
+        <p role="status" className="rounded-lg bg-slate-50 p-4 text-sm leading-relaxed text-slate-700">
           {result.message}{" "}
           {final
             ? `${request.employee_name} will get an email.`
